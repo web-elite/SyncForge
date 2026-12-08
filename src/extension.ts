@@ -148,7 +148,7 @@ export function activate(context: vscode.ExtensionContext): void {
       const relative = path.relative(root, document.uri.fsPath);
       if (relative.startsWith("..") || path.isAbsolute(relative)) return;
       const patterns = cfg().get<string[]>("exclude", []);
-      if (patterns.some(p => document.uri.fsPath.includes(p.replace(/^\*\*\//, "").replace(/\*\*$/, "")))) return;
+      if (isExcluded(relative, patterns)) return;
       await runUpload([{ localPath: document.uri.fsPath, relativePath: relative, size: Buffer.byteLength(document.getText()) }], root);
     })
   );
