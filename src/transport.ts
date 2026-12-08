@@ -75,5 +75,6 @@ class SftpTransport implements RemoteTransport {
 export function joinRemote(root: string, relative: string): string {
   const slashRoot = root.replace(/\\/g, "/").replace(/\/$/, "");
   const slashRelative = relative.split(path.sep).join("/");
-  if (!slashRoot) return slashRelative;\n  return `${slashRoot}/${slashRelative}`.replace(/\/+/g, "/");
+  if (!slashRoot) return slashRelative;
+  return `${slashRoot}/${slashRelative}`.replace(/\/+/g, "/");
 }
