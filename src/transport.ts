@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { Client as FtpClient } from "basic-ftp";
-import SftpClient from "ssh2-sftp-client";
+import SftpClient from "ssh2-sftp-client";\nimport type { ConnectConfig } from "ssh2";
 import { Credentials, ServerProfile, TransferItem } from "./types";
 
 export interface RemoteTransport {
@@ -45,7 +45,7 @@ class SftpTransport implements RemoteTransport {
   private client = new SftpClient();
   constructor(private profile: ServerProfile, private credentials: Credentials) {}
   async connect(): Promise<void> {
-    const config: Record<string, unknown> = {
+    const config: ConnectConfig = {
       host: this.profile.host,
       port: this.profile.port,
       username: this.profile.username,
