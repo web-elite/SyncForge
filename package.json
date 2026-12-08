@@ -1,0 +1,90 @@
+{
+  "name": "syncforge",
+  "displayName": "SyncForge",
+  "description": "Fast, modular FTP/SFTP synchronization for VS Code.",
+  "version": "0.1.0",
+  "publisher": "web-elite",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "syncforge.openServers",
+        "title": "SyncForge: Manage Global Servers"
+      },
+      {
+        "command": "syncforge.uploadCurrentFile",
+        "title": "SyncForge: Upload Current File"
+      },
+      {
+        "command": "syncforge.syncWorkspace",
+        "title": "SyncForge: Sync Workspace"
+      },
+      {
+        "command": "syncforge.selectServer",
+        "title": "SyncForge: Select Workspace Server"
+      }
+    ],
+    "configuration": {
+      "title": "SyncForge",
+      "properties": {
+        "syncforge.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable SyncForge in this workspace."
+        },
+        "syncforge.serverId": {
+          "type": "string",
+          "default": "",
+          "description": "Global server ID assigned to this workspace."
+        },
+        "syncforge.remotePath": {
+          "type": "string",
+          "default": "",
+          "description": "Workspace remote root; overrides the selected server default."
+        },
+        "syncforge.uploadOnSave": {
+          "type": "boolean",
+          "default": false,
+          "description": "Upload saved files automatically."
+        },
+        "syncforge.exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "**/node_modules/**",
+            "**/vendor/**",
+            "**/.git/**"
+          ],
+          "description": "Workspace-specific exclusion globs."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "watch": "tsc -watch -p .",
+    "lint": "eslint src --ext .ts",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "basic-ftp": "^5.0.5",
+    "ssh2-sftp-client": "^12.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/vscode": "^1.90.0",
+    "typescript": "^5.7.2"
+  },
+  "license": "MIT"
+}
