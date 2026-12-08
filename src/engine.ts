@@ -29,7 +29,7 @@ export async function uploadItems(profile: ServerProfile, credentials: Credentia
         try {
           const remoteFile = joinRemote(options.remoteRoot, item.relativePath);
           await transport.ensureDirectory(path.posix.dirname(remoteFile));
-          await transport.upload(item, path.posix.basename(remoteFile));
+          await transport.upload(item, remoteFile);
           completed++;
           options.onProgress?.({ completed, total: items.length, current: item.relativePath });
         } catch (error) {
