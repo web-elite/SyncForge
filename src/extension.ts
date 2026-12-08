@@ -4,6 +4,7 @@ import { ServerStore, parseProtocol } from "./serverStore";
 import { ServerProfile } from "./types";
 import { scanWorkspace } from "./scanner";
 import { uploadItems } from "./engine";
+import { isExcluded } from "./excludes";
 
 let store: ServerStore;
 let active = new Set<string>();
