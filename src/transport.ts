@@ -1,0 +1,78 @@
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { Client as FtpClient } from "basic-ftp";
+import SftpClient from "ssh2-sftp-client";
+import { Credentials, ServerProfile, TransferItem } from "./types";
+
+export interface RemoteTransport {
+  connect(): Promise<void>;
+  ensureDirectory(remoteDirectory: string): Promise<void>;
+  upload(item: TransferItem, remotePath: string): Promise<void>;
+  close(): Promise<void>;
+}
+
+export async function createTransport(profile: ServerProfile, credentials: Credentials): Promise<RemoteTransport> {
+  if (profile.protocol === "sftp") return new SftpTransport(profile, credentials);
+  return new FtpTransport(profile, credentials);
+}
+
+class FtpTransport implements RemoteTransport {
+  private client = new FtpClient(15_000);
+  constructor(private profile: ServerProfile, private credentials: Credentials) {
+    this.client.ftp.verbose = false;
+  }
+  async connect(): Promise<void> {
+    await this.client.access({
+      host: this.profile.host,
+      port: this.profile.port,
+      user: this.profile.username,
+      password: this.credentials.password ?? "",
+      secure: this.profile.protocol === "ftps" || this.profile.secure === true
+    });
+  }
+  async ensureDirectory(remoteDirectory: string): Promise<void> {
+    await this.client.ensureDir(remoteDirectory);
+  }
+  async upload(item: TransferItem, remotePath: string): Promise<void> {
+    await this.client.uploadFrom(item.localPath, remotePath);
+  }
+  async close(): Promise<void> {
+    this.client.close();
+  }
+}
+
+class SftpTransport implements RemoteTransport {
+  private client = new SftpClient();
+  constructor(private profile: ServerProfile, private credentials: Credentials) {}
+  async connect(): Promise<void> {
+    const config: Record<string, unknown> = {
+      host: this.profile.host,
+      port: this.profile.port,
+      username: this.profile.username,
+      readyTimeout: 15_000,
+      keepaliveInterval: 10_000
+    };
+    if (this.profile.privateKeyPath) {
+      config.privateKey = await fs.promises.readFile(this.profile.privateKeyPath);
+      if (this.credentials.passphrase) config.passphrase = this.credentials.passphrase;
+    } else {
+      config.password = this.credentials.password ?? "";
+    }
+    await this.client.connect(config);
+  }
+  async ensureDirectory(remoteDirectory: string): Promise<void> {
+    await this.client.mkdir(remoteDirectory, true);
+  }
+  async upload(item: TransferItem, remotePath: string): Promise<void> {
+    await this.client.fastPut(item.localPath, remotePath, { concurrency: 2, chunkSize: 64 * 1024 });
+  }
+  async close(): Promise<void> {
+    await this.client.end();
+  }
+}
+
+export function joinRemote(root: string, relative: string): string {
+  const slashRoot = root.replace(/\\/g, "/").replace(/\/$/, "");
+  const slashRelative = relative.split(path.sep).join("/");
+  return slashRoot ? `${slashRoot}/${slashRelative}`.replace(/\/+/g, "/") : slashRelative;
+}
