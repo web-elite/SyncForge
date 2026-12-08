@@ -12,7 +12,8 @@ export interface SyncOptions {
 
 export async function uploadItems(profile: ServerProfile, credentials: Credentials, items: readonly TransferItem[], options: SyncOptions): Promise<void> {
   const transport = await createTransport(profile, credentials);
-  // FTP clients maintain mutable working-directory state; serialize FTP transfers.\n  const concurrency = profile.protocol === "sftp" ? Math.max(1, Math.min(3, options.concurrency ?? 2)) : 1;
+  // FTP clients maintain mutable working-directory state; serialize FTP transfers. 
+  const concurrency = profile.protocol === "sftp" ? Math.max(1, Math.min(3, options.concurrency ?? 2)) : 1;
   let cursor = 0;
   let completed = 0;
   let firstError: unknown;
