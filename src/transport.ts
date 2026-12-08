@@ -1,7 +1,8 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { Client as FtpClient } from "basic-ftp";
-import SftpClient from "ssh2-sftp-client";\nimport type { ConnectConfig } from "ssh2";
+import SftpClient from "ssh2-sftp-client";
+import type { ConnectConfig } from "ssh2";
 import { Credentials, ServerProfile, TransferItem } from "./types";
 
 export interface RemoteTransport {
