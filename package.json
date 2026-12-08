@@ -85,7 +85,8 @@
   "devDependencies": {
     "@types/node": "^22.10.0",
     "@types/vscode": "^1.90.0",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "@types/ssh2": "^1.15.4"
   },
   "license": "MIT"
 }
