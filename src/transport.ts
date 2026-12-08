@@ -35,7 +35,7 @@ class FtpTransport implements RemoteTransport {
     await this.client.ensureDir(remoteDirectory);
   }
   async upload(item: TransferItem, remotePath: string): Promise<void> {
-    await this.client.uploadFrom(item.localPath, remotePath);
+    await this.client.uploadFrom(item.localPath, path.posix.basename(remotePath));
   }
   async close(): Promise<void> {
     this.client.close();
