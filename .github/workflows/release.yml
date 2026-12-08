@@ -38,11 +38,11 @@ jobs:
 
       - name: Package VSIX
         run: |
-          npx --yes @vscode/vsce package --no-dependencies --out "SyncForge-${GITHUB_REF_NAME#v}.vsix"
+          npx --yes @vscode/vsce package --out "SyncForge-${GITHUB_REF_NAME#v}.vsix"
 
       - name: Create GitHub Release and attach VSIX
         uses: softprops/action-gh-release@v2
         with:
-          name: SyncForge ${GITHUB_REF_NAME}
+          name: SyncForge ${{ github.ref_name }}
           generate_release_notes: true
           files: SyncForge-*.vsix
