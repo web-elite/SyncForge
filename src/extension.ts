@@ -9,6 +9,7 @@ import { createTransport, joinRemote, RemoteEntry } from "./transport";
 import { isExcluded } from "./excludes";
 import { SyncForgeTreeProvider } from "./activity";
 import { ServerManager } from "./serverManager";
+import { RemoteExplorerProvider, RemoteNode, RemoteConnection } from "./remoteExplorer";
 
 interface AutoUploadPath { path: string; recursive: boolean; }
 interface WorkspaceServerOverrides { remoteRoot?: string; uploadOnSave?: boolean; syncRemove?: boolean; }
@@ -17,6 +18,8 @@ let tree: SyncForgeTreeProvider;
 let status: vscode.StatusBarItem;
 let serverManager: ServerManager;
 let active = new Set<string>();
+let remoteActivityTree: RemoteExplorerProvider | undefined;
+let remoteExplorerTree: RemoteExplorerProvider | undefined;
 
 function cfg(root?: string) { const folder = root ? workspaceFor(root) : undefined; return vscode.workspace.getConfiguration("syncforge", folder?.uri); }
 function enabled(root?: string): boolean { return cfg(root).get<boolean>("enabled", true); }
@@ -58,6 +61,69 @@ async function chooseServer(): Promise<ServerProfile | undefined> {
   return picked?.server;
 }
 async function manageServers(): Promise<void> { await serverManager.open(); }
+
+async function remoteConnection(): Promise<RemoteConnection | undefined> {
+  const root=workspaceRoot(); if(!root)return;
+  const id=cfg(root).get<string>("serverId","");
+  const profile=id?await store.get(id):undefined; if(!profile)return;
+  const overrides=workspaceOverrides(profile.id,root);
+  const remoteRoot=(overrides.remoteRoot??cfg(root).get<string>("remotePath",""))||profile.remoteRoot||"/";
+  const credentials=await credentialsFor(profile); if(!credentials)return;
+  return {profile,remoteRoot,transport:await createTransport(profile,credentials)};
+}
+async function downloadRemoteNode(node: RemoteNode): Promise<void> {
+  const root=workspaceRoot(); if(!root||!node?.remotePath)return; const target=path.join(root,...node.relativePath.split("/"));
+  let conn:RemoteConnection|undefined;
+  try {
+    if(node.entryType==="file"){try{await fs.access(target);const choice=await vscode.window.showWarningMessage(`Overwrite local ${node.relativePath}?`,"Overwrite","Cancel");if(choice!=="Overwrite")return;}catch{}}
+    conn=await remoteConnection();if(!conn){void vscode.window.showWarningMessage("Assign a server to this workspace first.");return;}await conn.transport.connect();
+    const recursive=async(remote:string,local:string):Promise<void>=>{await fs.mkdir(local,{recursive:true});for(const e of await conn!.transport.listDirectory(remote)){if(e.type==="other")continue;const rp=joinRemote(remote,e.name),lp=path.join(local,e.name);if(e.type==="directory")await recursive(rp,lp);else{await fs.mkdir(path.dirname(lp),{recursive:true});await conn!.transport.download(rp,lp);}}};
+    if(node.entryType==="directory")await recursive(node.remotePath,target);else{await fs.mkdir(path.dirname(target),{recursive:true});await conn.transport.download(node.remotePath,target);}
+    void vscode.window.showInformationMessage(`Downloaded ${node.relativePath}`);
+  }catch(e){void vscode.window.showErrorMessage(`Download failed: ${e instanceof Error?e.message:String(e)}`);}finally{if(conn)await conn.transport.close().catch(()=>undefined);}
+}
+async function uploadLocalNode(uri?:vscode.Uri):Promise<void>{
+  const target=selectedPath(uri);if(!target)return;const root=workspaceRoot(target);if(!root)return;
+  try{const rel=relativePath(root,target),stat=await fs.stat(target),patterns=cfg(root).get<string[]>("exclude",[]);
+    const items=stat.isDirectory()?await scanWorkspace(target,patterns):[{localPath:target,relativePath:rel,size:stat.size}];
+    const mapped=items.map(i=>({...i,relativePath:(stat.isDirectory()?path.posix.join(rel.split(path.sep).join("/"),i.relativePath.split(path.sep).join("/")):rel.split(path.sep).join("/"))}));
+    await runUpload(mapped,target,root);
+  }catch(e){void vscode.window.showErrorMessage(`Upload failed: ${e instanceof Error?e.message:String(e)}`);}
+}
+async function renameRemoteNode(node:RemoteNode):Promise<void>{
+  if(!node?.remotePath)return;const oldName=node.remotePath.split("/").pop()||"";
+  const name=await vscode.window.showInputBox({prompt:"New remote name (same directory)",value:oldName,validateInput:v=>!v.trim()||v.includes("/")||v.includes("\\\\")?"Enter a valid name without path separators.":undefined});
+  if(!name||name===oldName)return;let conn:RemoteConnection|undefined;
+  try{conn=await remoteConnection();if(!conn)return;await conn.transport.connect();const parent=node.remotePath.substring(0,node.remotePath.lastIndexOf("/"))||"/";const newPath=joinRemote(parent,name);await conn.transport.rename(node.remotePath,newPath);
+    const root=workspaceRoot();if(root){const oldLocal=path.join(root,...node.relativePath.split("/")),newLocal=path.join(path.dirname(oldLocal),name);try{await fs.access(oldLocal);await fs.rename(oldLocal,newLocal);}catch{}}
+    remoteActivityTree?.refresh();remoteExplorerTree?.refresh();void vscode.window.showInformationMessage("Remote rename completed.");
+  }catch(e){void vscode.window.showErrorMessage(`Rename failed: ${e instanceof Error?e.message:String(e)}`);}finally{if(conn)await conn.transport.close().catch(()=>undefined);}
+}
+async function syncWorkspaceBidirectional():Promise<void>{
+  const root=workspaceRoot();if(!root)return;let conn:RemoteConnection|undefined;
+  try{
+    conn=await remoteConnection();if(!conn){void vscode.window.showWarningMessage("Assign a server to this workspace first.");return;}await conn.transport.connect();
+    const local=await scanWorkspace(root,cfg(root).get<string[]>("exclude",[])),localMap=new Map<string,TransferItem&{mtime:number}>();
+    for(const i of local){const st=await fs.stat(i.localPath);localMap.set(i.relativePath.split(path.sep).join("/"),{...i,mtime:st.mtimeMs});}
+    const remoteMap=new Map<string,RemoteEntry&{relativePath:string;remotePath:string}>();
+    const walk=async(remoteDir:string,rel:string):Promise<void>=>{for(const e of await conn!.transport.listDirectory(remoteDir)){if(e.type==="other")continue;const rp=joinRemote(remoteDir,e.name),rr=rel?rel+"/"+e.name:e.name;if(e.type==="directory")await walk(rp,rr);else remoteMap.set(rr,{...e,relativePath:rr,remotePath:rp});}};
+    await walk(conn.remoteRoot,"");const keys=[...new Set([...localMap.keys(),...remoteMap.keys()])];let uploaded=0,downloaded=0,skipped=0;
+    const creds=await store.credentials(conn.profile.id);
+    for(const key of keys){const l=localMap.get(key),r=remoteMap.get(key);
+      if(l&&!r){await uploadItems(conn.profile,creds,[l],{workspaceRoot:root,remoteRoot:conn.remoteRoot});uploaded++;continue;}
+      if(r&&!l){const dest=path.join(root,...key.split("/"));await fs.mkdir(path.dirname(dest),{recursive:true});await conn.transport.download(r.remotePath,dest);downloaded++;continue;}
+      if(!l||!r)continue;
+      if(r.modifiedTime&&Math.abs(l.mtime-r.modifiedTime)<=2000&&l.size===r.size){skipped++;continue;}
+      if(r.modifiedTime&&l.mtime>r.modifiedTime+2000){await uploadItems(conn.profile,creds,[l],{workspaceRoot:root,remoteRoot:conn.remoteRoot});uploaded++;continue;}
+      if(r.modifiedTime&&r.modifiedTime>l.mtime+2000){await conn.transport.download(r.remotePath,l.localPath);downloaded++;continue;}
+      if(l.size===r.size&&!r.modifiedTime){skipped++;continue;}
+      const pick=await vscode.window.showQuickPick([{label:"Upload local",description:`${key} · Local wins`,value:"upload"},{label:"Download remote",description:`${key} · Remote wins`,value:"download"},{label:"Skip",value:"skip"}],{placeHolder:`Conflict: ${key} (timestamps unavailable/equal)`});
+      if(pick?.value==="upload"){await uploadItems(conn.profile,creds,[l],{workspaceRoot:root,remoteRoot:conn.remoteRoot});uploaded++;}else if(pick?.value==="download"){await conn.transport.download(r.remotePath,l.localPath);downloaded++;}else skipped++;
+    }
+    void vscode.window.showInformationMessage(`Sync complete · Uploaded ${uploaded}, downloaded ${downloaded}, skipped ${skipped}`);
+  }catch(e){void vscode.window.showErrorMessage(`Sync failed: ${e instanceof Error?e.message:String(e)}`);}finally{if(conn)await conn.transport.close().catch(()=>undefined);remoteActivityTree?.refresh();remoteExplorerTree?.refresh();}
+}
+
 async function resolveProfile(root?: string): Promise<{ profile: ServerProfile; remoteRoot: string; uploadOnSave: boolean; syncRemove: boolean } | undefined> {
   if (!root || !workspaceFor(root)) { void vscode.window.showWarningMessage("Open a workspace folder first and select a resource inside it."); return; }
   const workspaceConfig = cfg(root);
@@ -299,10 +365,10 @@ export function activate(context: vscode.ExtensionContext): void {
   extensionContext = context;
   store = new ServerStore(context);
   refreshDeleteWatchers();
-  context.subscriptions.push(vscode.workspace.onDidChangeWorkspaceFolders(() => refreshDeleteWatchers())); tree = new SyncForgeTreeProvider(store); serverManager = new ServerManager(context, store, () => tree.refresh());
+  context.subscriptions.push(vscode.workspace.onDidChangeWorkspaceFolders(() => refreshDeleteWatchers())); tree = new SyncForgeTreeProvider(store); serverManager = new ServerManager(context, store, () => tree.refresh()); remoteActivityTree = new RemoteExplorerProvider(remoteConnection, "Workspace Remote"); remoteExplorerTree = new RemoteExplorerProvider(remoteConnection, "Remote Explorer");
   status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 20); status.command = "syncforge.syncWorkspace"; status.text = "$(sync) SyncForge"; status.tooltip = "SyncForge · Click to upload workspace"; status.show();
-  context.subscriptions.push(status, tree, vscode.window.registerTreeDataProvider("syncforge.sidebar", tree),
-    vscode.commands.registerCommand("syncforge.refresh", () => tree.refresh()),
+  context.subscriptions.push(status, tree, remoteActivityTree, remoteExplorerTree, vscode.window.registerTreeDataProvider("syncforge.sidebar", tree), vscode.window.registerTreeDataProvider("syncforge.remoteTree", remoteActivityTree), vscode.window.registerTreeDataProvider("syncforge.remoteExplorer", remoteExplorerTree),
+    vscode.commands.registerCommand("syncforge.refresh", () => {tree.refresh();remoteActivityTree?.refresh();remoteExplorerTree?.refresh();}),\n    vscode.commands.registerCommand("syncforge.remoteRefresh", () => {remoteActivityTree?.refresh();remoteExplorerTree?.refresh();}),\n    vscode.commands.registerCommand("syncforge.remoteDownload", downloadRemoteNode),\n    vscode.commands.registerCommand("syncforge.remoteRename", renameRemoteNode),\n    vscode.commands.registerCommand("syncforge.remoteUploadLocal", uploadLocalNode),\n    vscode.commands.registerCommand("syncforge.remoteSync", syncWorkspaceBidirectional),
     vscode.commands.registerCommand("syncforge.assignServer", async (id: string) => { const p = await store.get(id); if (!p) return; await cfg().update("serverId", id, vscode.ConfigurationTarget.Workspace); void vscode.window.showInformationMessage(`SyncForge server set to ${p.name}.`); tree.refresh(); }),
     vscode.commands.registerCommand("syncforge.openServers", manageServers),
     vscode.commands.registerCommand("syncforge.selectServer", async () => { const p = await chooseServer(); if (p) await cfg().update("serverId", p.id, vscode.ConfigurationTarget.Workspace); tree.refresh(); }),
