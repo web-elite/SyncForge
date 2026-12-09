@@ -100,7 +100,9 @@ export class ServerManager {
         await vscode.commands.executeCommand("workbench.action.syncSettings");
       }
     } catch (error) {
-      this.panel?.webview.postMessage({ type: "error", message: error instanceof Error ? error.message : String(error) });
+      const messageText = error instanceof Error ? error.message : String(error);
+      if (message.type === "test") void vscode.window.showErrorMessage(`SyncForge connection test failed: ${messageText}`);
+      this.panel?.webview.postMessage({ type: "error", message: messageText });
     }
   }
 
