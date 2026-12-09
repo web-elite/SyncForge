@@ -11,14 +11,25 @@ import { SyncForgeTreeProvider } from "./activity";
 import { ServerManager } from "./serverManager";
 
 interface AutoUploadPath { path: string; recursive: boolean; }
+interface WorkspaceServerOverrides { remoteRoot?: string; uploadOnSave?: boolean; syncRemove?: boolean; }
 let store: ServerStore;
 let tree: SyncForgeTreeProvider;
 let status: vscode.StatusBarItem;
 let serverManager: ServerManager;
 let active = new Set<string>();
 
-function cfg() { return vscode.workspace.getConfiguration("syncforge"); }
-function enabled(): boolean { return cfg().get<boolean>("enabled", true); }
+function cfg(root?: string) { const folder = root ? workspaceFor(root) : undefined; return vscode.workspace.getConfiguration("syncforge", folder?.uri); }
+function enabled(root?: string): boolean { return cfg(root).get<boolean>("enabled", true); }
+function workspaceOverrides(serverId: string, root?: string): WorkspaceServerOverrides {
+  const all = cfg(root).get<Record<string, WorkspaceServerOverrides>>("serverOverrides", {});
+  return all[serverId] ?? {};
+}
+async function updateWorkspaceOverrides(serverId: string, value: WorkspaceServerOverrides, root: string): Promise<void> {
+  const config = cfg(root);
+  const all = config.get<Record<string, WorkspaceServerOverrides>>("serverOverrides", {});
+  if (Object.keys(value).length) all[serverId] = value; else delete all[serverId];
+  await config.update("serverOverrides", all, vscode.ConfigurationTarget.Workspace);
+}
 function workspaceFor(targetPath?: string): vscode.WorkspaceFolder | undefined {
   const folders = vscode.workspace.workspaceFolders ?? [];
   if (!targetPath) return folders[0];
@@ -47,17 +58,24 @@ async function chooseServer(): Promise<ServerProfile | undefined> {
   return picked?.server;
 }
 async function manageServers(): Promise<void> { await serverManager.open(); }
-async function resolveProfile(root?: string): Promise<{ profile: ServerProfile; remoteRoot: string } | undefined> {
+async function resolveProfile(root?: string): Promise<{ profile: ServerProfile; remoteRoot: string; uploadOnSave: boolean; syncRemove: boolean } | undefined> {
   if (!root || !workspaceFor(root)) { void vscode.window.showWarningMessage("Open a workspace folder first and select a resource inside it."); return; }
-  const id = cfg().get<string>("serverId", "");
+  const workspaceConfig = cfg(root);
+  const id = workspaceConfig.get<string>("serverId", "");
   let profile = id ? await store.get(id) : undefined;
   if (!profile) {
     profile = await chooseServer(); if (!profile) return;
     const persist = await vscode.window.showQuickPick([{ label: "Use for this workspace", value: true }, { label: "Only this operation", value: false }], { placeHolder: "Assign selected server to workspace?" });
     if (!persist) return;
-    if (persist.value) await cfg().update("serverId", profile.id, vscode.ConfigurationTarget.Workspace);
+    if (persist.value) await workspaceConfig.update("serverId", profile.id, vscode.ConfigurationTarget.Workspace);
   }
-  return { profile, remoteRoot: cfg().get<string>("remotePath", "") || profile.remoteRoot || "/" };
+  const overrides = workspaceOverrides(profile.id, root);
+  const legacyUpload = workspaceConfig.inspect<boolean>("uploadOnSave");
+  const legacyUploadOverride = legacyUpload?.workspaceValue ?? legacyUpload?.workspaceFolderValue;
+  const legacyRemotePath = workspaceConfig.get<string>("remotePath", "");
+  const legacySyncRemove = workspaceConfig.inspect<boolean>("syncRemove");
+  const legacySyncRemoveOverride = legacySyncRemove?.workspaceValue ?? legacySyncRemove?.workspaceFolderValue;
+  return { profile, remoteRoot: overrides.remoteRoot ?? (legacyRemotePath || undefined) ?? profile.remoteRoot ?? "/", uploadOnSave: overrides.uploadOnSave ?? legacyUploadOverride ?? profile.uploadOnSave ?? false, syncRemove: overrides.syncRemove ?? legacySyncRemoveOverride ?? profile.syncRemove ?? false };
 }
 async function credentialsFor(profile: ServerProfile) {
   let credentials = await store.credentials(profile.id);
@@ -69,7 +87,7 @@ async function credentialsFor(profile: ServerProfile) {
   return credentials;
 }
 async function runUpload(items: TransferItem[], key: string, root: string): Promise<void> {
-  if (!enabled()) { void vscode.window.showWarningMessage("SyncForge is disabled in this workspace."); return; }
+  if (!enabled(root)) { void vscode.window.showWarningMessage("SyncForge is disabled in this workspace."); return; }
   if (!items.length) { void vscode.window.showInformationMessage("SyncForge: no eligible files found."); return; }
   if (active.has(key)) { void vscode.window.showWarningMessage("A SyncForge operation is already running for this resource."); return; }
   const resolved = await resolveProfile(root); if (!resolved) return;
@@ -100,7 +118,7 @@ async function uploadSelectedFolder(uri?: vscode.Uri): Promise<void> {
   const root = workspaceRoot(target); if (!root) return;
   try {
     const stat = await fs.stat(target); if (!stat.isDirectory()) { void vscode.window.showWarningMessage("Select a folder to use Upload Folder."); return; }
-    const excludes = cfg().get<string[]>("exclude", []);
+    const excludes = cfg(root).get<string[]>("exclude", []);
     const scanned = await scanWorkspace(target, excludes);
     const items = scanned.map(item => ({ ...item, relativePath: relativePath(root, item.localPath) }))
       .filter(item => !isExcluded(item.relativePath, excludes));
@@ -185,9 +203,36 @@ async function addToExclude(uri?: vscode.Uri): Promise<void> {
     void vscode.window.showInformationMessage(`Added to SyncForge exclusions: ${pattern}`);
   } catch (error) { void vscode.window.showErrorMessage(`SyncForge: ${error instanceof Error ? error.message : String(error)}`); }
 }
+async function configureWorkspaceOverrides(): Promise<void> {
+  const root = workspaceRoot();
+  if (!root) { void vscode.window.showWarningMessage("Open a workspace before configuring overrides."); return; }
+  const resolved = await resolveProfile(root);
+  if (!resolved) return;
+  const current = workspaceOverrides(resolved.profile.id, root);
+  const field = await vscode.window.showQuickPick([
+    { label: "Remote Path", description: current.remoteRoot ?? `Inherit: ${resolved.profile.remoteRoot || "/"}`, value: "remoteRoot" },
+    { label: "Upload After Save", description: current.uploadOnSave === undefined ? `Inherit: ${resolved.profile.uploadOnSave ? "On" : "Off"}` : current.uploadOnSave ? "Workspace override: On" : "Workspace override: Off", value: "uploadOnSave" },
+    { label: "Sync Remove", description: current.syncRemove === undefined ? `Inherit: ${resolved.profile.syncRemove ? "On" : "Off"}` : current.syncRemove ? "Workspace override: On" : "Workspace override: Off", value: "syncRemove" },
+    { label: "Reset All Overrides", description: "Use this server's defaults in this workspace", value: "reset" }
+  ], { placeHolder: `Workspace overrides · ${resolved.profile.name}` });
+  if (!field) return;
+  if (field.value === "reset") { await updateWorkspaceOverrides(resolved.profile.id, {}, root); void vscode.window.showInformationMessage("Workspace overrides cleared. Server defaults are now active."); return; }
+  if (field.value === "remoteRoot") {
+    const value = await vscode.window.showInputBox({ prompt: "Workspace remote path (empty to inherit server default)", value: current.remoteRoot ?? "", ignoreFocusOut: true });
+    if (value === undefined) return;
+    if (value.trim()) current.remoteRoot = value.trim(); else delete current.remoteRoot;
+  } else {
+    const key = field.value as "uploadOnSave" | "syncRemove";
+    const value = await vscode.window.showQuickPick([{ label: "Inherit server default", value: "inherit" }, { label: "Enabled", value: "true" }, { label: "Disabled", value: "false" }], { placeHolder: field.label });
+    if (!value) return;
+    if (value.value === "inherit") delete current[key]; else current[key] = value.value === "true";
+  }
+  await updateWorkspaceOverrides(resolved.profile.id, current, root);
+  void vscode.window.showInformationMessage(`Workspace override updated for ${resolved.profile.name}.`);
+}
 async function downloadRemoteFile(): Promise<void> {
-  if (!enabled()) return;
-  const root = workspaceRoot(); if (!root) return;
+  const root = workspaceRoot();
+  if (!enabled(root)) return; if (!root) return;
   const resolved = await resolveProfile(root); if (!resolved) return;
   const remotePath = await vscode.window.showInputBox({ prompt: "Remote absolute file path", placeHolder: "/var/www/site/file.ext", ignoreFocusOut: true });
   if (!remotePath) return;
@@ -206,9 +251,55 @@ async function downloadRemoteFile(): Promise<void> {
   } catch (error) { void vscode.window.showErrorMessage(`SyncForge download failed: ${error instanceof Error ? error.message : String(error)}`); }
   finally { await transport.close().catch(() => undefined); status.text = "$(sync) SyncForge"; status.tooltip = "SyncForge · Click to upload workspace"; }
 }
+const deleteWatchers = new Map<string, vscode.FileSystemWatcher>();
+function watchWorkspaceFolder(folder: vscode.WorkspaceFolder): void {
+  const key = folder.uri.toString();
+  if (deleteWatchers.has(key)) return;
+  const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(folder, "**/*"));
+  watcher.onDidDelete(async uri => {
+    const root = folder.uri.fsPath;
+    if (!enabled(root)) return;
+    let relative: string;
+    try { relative = relativePath(root, uri.fsPath); } catch { return; }
+    if (!relative || isExcluded(relative, cfg(root).get<string[]>("exclude", []))) return;
+    // A rapid recreate/save after deletion must not delete the newly uploaded remote file.
+    try { await fs.access(uri.fsPath); return; } catch { /* The local file is still absent. */ }
+    const profileId = vscode.workspace.getConfiguration("syncforge", folder.uri).get<string>("serverId", "");
+    if (!profileId) return;
+    const profile = await store.get(profileId);
+    if (!profile) return;
+    const overrides = workspaceOverrides(profileId, root);
+    const folderConfig = vscode.workspace.getConfiguration("syncforge", folder.uri);
+    const legacySyncRemove = folderConfig.inspect<boolean>("syncRemove");
+    const legacySyncRemoveOverride = legacySyncRemove?.workspaceValue ?? legacySyncRemove?.workspaceFolderValue;
+    if (!(overrides.syncRemove ?? legacySyncRemoveOverride ?? profile.syncRemove ?? false)) return;
+    const remoteRoot = overrides.remoteRoot ?? (folderConfig.get<string>("remotePath", "") || undefined) ?? profile.remoteRoot ?? "/";
+    let transport: Awaited<ReturnType<typeof createTransport>> | undefined;
+    try {
+      const credentials = await credentialsFor(profile);
+      if (!credentials) return;
+      transport = await createTransport(profile, credentials);
+      await transport.connect();
+      await transport.removeFile(joinRemote(remoteRoot, relative));
+      void vscode.window.showInformationMessage(`SyncForge: removed remote file ${relative}.`);
+    } catch (error) {
+      void vscode.window.showErrorMessage(`SyncForge remote delete failed for ${relative}: ${error instanceof Error ? error.message : String(error)}`);
+    } finally { if (transport) await transport.close().catch(() => undefined); }
+  });
+  deleteWatchers.set(key, watcher);
+  extensionContext.subscriptions.push(watcher);
+}
+function refreshDeleteWatchers(): void {
+  const folders = vscode.workspace.workspaceFolders ?? [];
+  const activeUris = new Set(folders.map(folder => folder.uri.toString()));
+  for (const [key, watcher] of deleteWatchers) if (!activeUris.has(key)) { watcher.dispose(); deleteWatchers.delete(key); }
+  for (const folder of folders) watchWorkspaceFolder(folder);
+}
 export function activate(context: vscode.ExtensionContext): void {
   extensionContext = context;
-  store = new ServerStore(context); tree = new SyncForgeTreeProvider(store); serverManager = new ServerManager(context, store, () => tree.refresh());
+  store = new ServerStore(context);
+  refreshDeleteWatchers();
+  context.subscriptions.push(vscode.workspace.onDidChangeWorkspaceFolders(() => refreshDeleteWatchers())); tree = new SyncForgeTreeProvider(store); serverManager = new ServerManager(context, store, () => tree.refresh());
   status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 20); status.command = "syncforge.syncWorkspace"; status.text = "$(sync) SyncForge"; status.tooltip = "SyncForge · Click to upload workspace"; status.show();
   context.subscriptions.push(status, tree, vscode.window.registerTreeDataProvider("syncforge.sidebar", tree),
     vscode.commands.registerCommand("syncforge.refresh", () => tree.refresh()),
@@ -223,24 +314,27 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("syncforge.downloadFolder", (uri?: vscode.Uri) => downloadSelected(uri, true)),
     vscode.commands.registerCommand("syncforge.toggleUploadAfterSave", toggleUploadAfterSave),
     vscode.commands.registerCommand("syncforge.addToExclude", addToExclude),
+    vscode.commands.registerCommand("syncforge.configureWorkspaceOverrides", configureWorkspaceOverrides),
     vscode.commands.registerCommand("syncforge.syncWorkspace", async () => {
       const folder = workspaceFor(); const root = folder?.uri.fsPath; if (!root) return;
-      const patterns = cfg().get<string[]>("exclude", []);
+      const patterns = cfg(root).get<string[]>("exclude", []);
       status.text = "$(sync~spin) SyncForge: scanning";
       const files = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "SyncForge: scanning workspace" }, () => scanWorkspace(root, patterns));
       await runUpload(files, root, root);
     }),
     vscode.workspace.onDidSaveTextDocument(async document => {
-      if (!enabled() || document.uri.scheme !== "file") return;
+      if (document.uri.scheme !== "file") return;
       const root = workspaceRoot(document.uri.fsPath); if (!root) return;
       const relative = relativePath(root, document.uri.fsPath);
-      if (isExcluded(relative, cfg().get<string[]>("exclude", []))) return;
+      if (isExcluded(relative, cfg(root).get<string[]>("exclude", []))) return;
       const autoPaths = context.workspaceState.get<AutoUploadPath[]>("uploadAfterSavePaths", []);
       const selectedForAutoUpload = autoPaths.some(item => relative === item.path || (item.recursive && relative.startsWith(item.path + path.sep)));
-      if (!cfg().get<boolean>("uploadOnSave", false) && !selectedForAutoUpload) return;
+      if (!selectedForAutoUpload && !cfg(root).get<string>("serverId", "")) return;
+      const resolved = await resolveProfile(root);
+      if (!resolved || (!resolved.uploadOnSave && !selectedForAutoUpload)) return;
       const stat = await fs.stat(document.uri.fsPath);
       await runUpload([{ localPath: document.uri.fsPath, relativePath: relative, size: stat.size }], document.uri.fsPath, root);
     })
   );
 }
-export function deactivate(): void {}
+export function deactivate(): void { for (const watcher of deleteWatchers.values()) watcher.dispose(); deleteWatchers.clear(); }

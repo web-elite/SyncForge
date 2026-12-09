@@ -20,6 +20,7 @@ declare module "ssh2-sftp-client" {
     mkdir(path: string, recursive?: boolean): Promise<string | void>;
     fastPut(localPath: string, remotePath: string, options?: TransferOptions): Promise<string>;
     fastGet(remotePath: string, localPath: string, options?: TransferOptions): Promise<string>;
+    delete(remotePath: string): Promise<void>;
     end(): Promise<void>;
   }
   export default SftpClient;

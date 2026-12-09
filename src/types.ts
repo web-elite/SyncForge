@@ -8,6 +8,10 @@ export interface ServerProfile {
   port: number;
   username: string;
   remoteRoot: string;
+  /** Server-level default for automatic uploads after save. */
+  uploadOnSave?: boolean;
+  /** Delete the matching remote file when a local file is deleted. */
+  syncRemove?: boolean;
   /** Optional SSH private-key path. The key itself is never copied into SyncForge storage. */
   privateKeyPath?: string;
   /** Whether FTPS should use explicit TLS. */

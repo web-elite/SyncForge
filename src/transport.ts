@@ -17,6 +17,7 @@ export interface RemoteTransport {
   listDirectory(remoteDirectory: string): Promise<RemoteEntry[]>;
   upload(item: TransferItem, remotePath: string): Promise<void>;
   download(remotePath: string, localPath: string): Promise<void>;
+  removeFile(remotePath: string): Promise<void>;
   close(): Promise<void>;
 }
 export async function createTransport(profile: ServerProfile, credentials: Credentials): Promise<RemoteTransport> {
@@ -48,6 +49,7 @@ class FtpTransport implements RemoteTransport {
     await this.client.uploadFrom(item.localPath, remotePath);
   }
   async download(remotePath: string, localPath: string): Promise<void> { await this.client.downloadTo(localPath, remotePath); }
+  async removeFile(remotePath: string): Promise<void> { await this.client.remove(remotePath); }
   async close(): Promise<void> { this.client.close(); }
 }
 class SftpTransport implements RemoteTransport {
@@ -83,6 +85,7 @@ class SftpTransport implements RemoteTransport {
     await fs.promises.mkdir(path.dirname(localPath), { recursive: true });
     await this.client.fastGet(remotePath, localPath, { concurrency: 2, chunkSize: 64 * 1024 });
   }
+  async removeFile(remotePath: string): Promise<void> { await this.client.delete(remotePath); }
   async close(): Promise<void> { await this.client.end(); }
 }
 export function joinRemote(root: string, relative: string): string {

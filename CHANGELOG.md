@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.5
+
+- Added server-level defaults for Remote Path, Upload After Save and Sync Remove.
+- Added per-workspace, per-server overrides with inheritance and reset-to-server-default behavior.
+- Added Sync Remove: deleting a local file removes its matching remote file when enabled.
+- Added remote file deletion support for FTP, FTPS and SFTP.
+- Preserved legacy workspace settings for remote path and upload-on-save as overrides.
+
 ## 0.2.4
 
 - Added Explorer context actions to upload and download files and folders.
