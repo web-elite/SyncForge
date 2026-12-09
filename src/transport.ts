@@ -9,6 +9,7 @@ export interface RemoteEntry {
   name: string;
   type: "file" | "directory" | "other";
   size: number;
+  modifiedTime?: number;
 }
 export interface RemoteTransport {
   connect(): Promise<void>;
@@ -18,6 +19,7 @@ export interface RemoteTransport {
   upload(item: TransferItem, remotePath: string): Promise<void>;
   download(remotePath: string, localPath: string): Promise<void>;
   removeFile(remotePath: string): Promise<void>;
+  rename(oldPath: string, newPath: string): Promise<void>;
   close(): Promise<void>;
 }
 export async function createTransport(profile: ServerProfile, credentials: Credentials): Promise<RemoteTransport> {
@@ -41,7 +43,8 @@ class FtpTransport implements RemoteTransport {
     return entries.filter(entry => entry.name !== "." && entry.name !== "..").map(entry => ({
       name: entry.name,
       type: entry.type === FileType.Directory ? "directory" : entry.type === FileType.File ? "file" : "other",
-      size: entry.size
+      size: entry.size,
+      modifiedTime: entry.modifiedAt instanceof Date ? entry.modifiedAt.getTime() : undefined
     }));
   }
   async upload(item: TransferItem, remotePath: string): Promise<void> {
@@ -50,6 +53,7 @@ class FtpTransport implements RemoteTransport {
   }
   async download(remotePath: string, localPath: string): Promise<void> { await this.client.downloadTo(localPath, remotePath); }
   async removeFile(remotePath: string): Promise<void> { await this.client.remove(remotePath); }
+  async rename(oldPath: string, newPath: string): Promise<void> { await this.client.rename(oldPath, newPath); }
   async close(): Promise<void> { this.client.close(); }
 }
 class SftpTransport implements RemoteTransport {
@@ -74,7 +78,8 @@ class SftpTransport implements RemoteTransport {
     return entries.filter(entry => entry.name !== "." && entry.name !== "..").map(entry => ({
       name: entry.name,
       type: entry.type === "d" ? "directory" : entry.type === "-" ? "file" : "other",
-      size: entry.size
+      size: entry.size,
+      modifiedTime: typeof entry.modifyTime === "number" && entry.modifyTime > 0 ? entry.modifyTime * 1000 : undefined
     }));
   }
   async upload(item: TransferItem, remotePath: string): Promise<void> {
@@ -86,6 +91,7 @@ class SftpTransport implements RemoteTransport {
     await this.client.fastGet(remotePath, localPath, { concurrency: 2, chunkSize: 64 * 1024 });
   }
   async removeFile(remotePath: string): Promise<void> { await this.client.delete(remotePath); }
+  async rename(oldPath: string, newPath: string): Promise<void> { await this.client.rename(oldPath, newPath); }
   async close(): Promise<void> { await this.client.end(); }
 }
 export function joinRemote(root: string, relative: string): string {
