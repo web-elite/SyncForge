@@ -12,7 +12,6 @@ import { ServerManager } from "./serverManager";
 
 interface AutoUploadPath { path: string; recursive: boolean; }
 interface WorkspaceServerOverrides { remoteRoot?: string; uploadOnSave?: boolean; syncRemove?: boolean; }
-const OVERRIDES_KEY = "serverOverrides";
 let store: ServerStore;
 let tree: SyncForgeTreeProvider;
 let status: vscode.StatusBarItem;
@@ -21,14 +20,15 @@ let active = new Set<string>();
 
 function cfg(root?: string) { const folder = root ? workspaceFor(root) : undefined; return vscode.workspace.getConfiguration("syncforge", folder?.uri); }
 function enabled(root?: string): boolean { return cfg(root).get<boolean>("enabled", true); }
-function workspaceOverrides(serverId: string): WorkspaceServerOverrides {
-  const all = extensionContext.workspaceState.get<Record<string, WorkspaceServerOverrides>>(OVERRIDES_KEY, {});
+function workspaceOverrides(serverId: string, root?: string): WorkspaceServerOverrides {
+  const all = cfg(root).get<Record<string, WorkspaceServerOverrides>>("serverOverrides", {});
   return all[serverId] ?? {};
 }
-async function updateWorkspaceOverrides(serverId: string, value: WorkspaceServerOverrides): Promise<void> {
-  const all = extensionContext.workspaceState.get<Record<string, WorkspaceServerOverrides>>(OVERRIDES_KEY, {});
+async function updateWorkspaceOverrides(serverId: string, value: WorkspaceServerOverrides, root: string): Promise<void> {
+  const config = cfg(root);
+  const all = config.get<Record<string, WorkspaceServerOverrides>>("serverOverrides", {});
   if (Object.keys(value).length) all[serverId] = value; else delete all[serverId];
-  await extensionContext.workspaceState.update(OVERRIDES_KEY, all);
+  await config.update("serverOverrides", all, vscode.ConfigurationTarget.Workspace);
 }
 function workspaceFor(targetPath?: string): vscode.WorkspaceFolder | undefined {
   const folders = vscode.workspace.workspaceFolders ?? [];
@@ -69,7 +69,7 @@ async function resolveProfile(root?: string): Promise<{ profile: ServerProfile; 
     if (!persist) return;
     if (persist.value) await workspaceConfig.update("serverId", profile.id, vscode.ConfigurationTarget.Workspace);
   }
-  const overrides = workspaceOverrides(profile.id);
+  const overrides = workspaceOverrides(profile.id, root);
   const legacyUpload = workspaceConfig.inspect<boolean>("uploadOnSave");
   const legacyUploadOverride = legacyUpload?.workspaceValue ?? legacyUpload?.workspaceFolderValue;
   const legacyRemotePath = workspaceConfig.get<string>("remotePath", "");
@@ -208,7 +208,7 @@ async function configureWorkspaceOverrides(): Promise<void> {
   if (!root) { void vscode.window.showWarningMessage("Open a workspace before configuring overrides."); return; }
   const resolved = await resolveProfile(root);
   if (!resolved) return;
-  const current = workspaceOverrides(resolved.profile.id);
+  const current = workspaceOverrides(resolved.profile.id, root);
   const field = await vscode.window.showQuickPick([
     { label: "Remote Path", description: current.remoteRoot ?? `Inherit: ${resolved.profile.remoteRoot || "/"}`, value: "remoteRoot" },
     { label: "Upload After Save", description: current.uploadOnSave === undefined ? `Inherit: ${resolved.profile.uploadOnSave ? "On" : "Off"}` : current.uploadOnSave ? "Workspace override: On" : "Workspace override: Off", value: "uploadOnSave" },
@@ -216,7 +216,7 @@ async function configureWorkspaceOverrides(): Promise<void> {
     { label: "Reset All Overrides", description: "Use this server's defaults in this workspace", value: "reset" }
   ], { placeHolder: `Workspace overrides · ${resolved.profile.name}` });
   if (!field) return;
-  if (field.value === "reset") { await updateWorkspaceOverrides(resolved.profile.id, {}); void vscode.window.showInformationMessage("Workspace overrides cleared. Server defaults are now active."); return; }
+  if (field.value === "reset") { await updateWorkspaceOverrides(resolved.profile.id, {}, root); void vscode.window.showInformationMessage("Workspace overrides cleared. Server defaults are now active."); return; }
   if (field.value === "remoteRoot") {
     const value = await vscode.window.showInputBox({ prompt: "Workspace remote path (empty to inherit server default)", value: current.remoteRoot ?? "", ignoreFocusOut: true });
     if (value === undefined) return;
@@ -227,7 +227,7 @@ async function configureWorkspaceOverrides(): Promise<void> {
     if (!value) return;
     if (value.value === "inherit") delete current[key]; else current[key] = value.value === "true";
   }
-  await updateWorkspaceOverrides(resolved.profile.id, current);
+  await updateWorkspaceOverrides(resolved.profile.id, current, root);
   void vscode.window.showInformationMessage(`Workspace override updated for ${resolved.profile.name}.`);
 }
 async function downloadRemoteFile(): Promise<void> {
@@ -266,7 +266,7 @@ function watchWorkspaceFolder(folder: vscode.WorkspaceFolder): void {
     if (!profileId) return;
     const profile = await store.get(profileId);
     if (!profile) return;
-    const overrides = workspaceOverrides(profileId);
+    const overrides = workspaceOverrides(profileId, root);
     const folderConfig = vscode.workspace.getConfiguration("syncforge", folder.uri);
     const legacySyncRemove = folderConfig.inspect<boolean>("syncRemove");
     const legacySyncRemoveOverride = legacySyncRemove?.workspaceValue ?? legacySyncRemove?.workspaceFolderValue;
