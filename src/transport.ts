@@ -19,6 +19,7 @@ export interface RemoteTransport {
   upload(item: TransferItem, remotePath: string): Promise<void>;
   download(remotePath: string, localPath: string): Promise<void>;
   removeFile(remotePath: string): Promise<void>;
+  removeDirectory(remotePath: string): Promise<void>;
   rename(oldPath: string, newPath: string): Promise<void>;
   close(): Promise<void>;
 }
@@ -53,6 +54,7 @@ class FtpTransport implements RemoteTransport {
   }
   async download(remotePath: string, localPath: string): Promise<void> { await this.client.downloadTo(localPath, remotePath); }
   async removeFile(remotePath: string): Promise<void> { await this.client.remove(remotePath); }
+  async removeDirectory(remotePath: string): Promise<void> { await this.client.removeDir(remotePath); }
   async rename(oldPath: string, newPath: string): Promise<void> { await (this.client as unknown as { rename(from: string, to: string): Promise<unknown> }).rename(oldPath, newPath); }
   async close(): Promise<void> { this.client.close(); }
 }
@@ -91,6 +93,7 @@ class SftpTransport implements RemoteTransport {
     await this.client.fastGet(remotePath, localPath, { concurrency: 2, chunkSize: 64 * 1024 });
   }
   async removeFile(remotePath: string): Promise<void> { await this.client.delete(remotePath); }
+  async removeDirectory(remotePath: string): Promise<void> { await this.client.rmdir(remotePath, true); }
   async rename(oldPath: string, newPath: string): Promise<void> { await (this.client as unknown as { rename(from: string, to: string): Promise<unknown> }).rename(oldPath, newPath); }
   async close(): Promise<void> { await this.client.end(); }
 }
