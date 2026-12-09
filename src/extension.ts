@@ -73,7 +73,9 @@ async function resolveProfile(root?: string): Promise<{ profile: ServerProfile; 
   const legacyUpload = workspaceConfig.inspect<boolean>("uploadOnSave");
   const legacyUploadOverride = legacyUpload?.workspaceValue ?? legacyUpload?.workspaceFolderValue;
   const legacyRemotePath = workspaceConfig.get<string>("remotePath", "");
-  return { profile, remoteRoot: overrides.remoteRoot ?? (legacyRemotePath || undefined) ?? profile.remoteRoot ?? "/", uploadOnSave: overrides.uploadOnSave ?? legacyUploadOverride ?? profile.uploadOnSave ?? false, syncRemove: overrides.syncRemove ?? profile.syncRemove ?? false };
+  const legacySyncRemove = workspaceConfig.inspect<boolean>("syncRemove");
+  const legacySyncRemoveOverride = legacySyncRemove?.workspaceValue ?? legacySyncRemove?.workspaceFolderValue;
+  return { profile, remoteRoot: overrides.remoteRoot ?? (legacyRemotePath || undefined) ?? profile.remoteRoot ?? "/", uploadOnSave: overrides.uploadOnSave ?? legacyUploadOverride ?? profile.uploadOnSave ?? false, syncRemove: overrides.syncRemove ?? legacySyncRemoveOverride ?? profile.syncRemove ?? false };
 }
 async function credentialsFor(profile: ServerProfile) {
   let credentials = await store.credentials(profile.id);
@@ -264,8 +266,11 @@ function watchWorkspaceFolder(folder: vscode.WorkspaceFolder): void {
     const profile = await store.get(profileId);
     if (!profile) return;
     const overrides = workspaceOverrides(profileId);
-    if (!(overrides.syncRemove ?? profile.syncRemove ?? false)) return;
-    const remoteRoot = overrides.remoteRoot ?? profile.remoteRoot ?? "/";
+    const folderConfig = vscode.workspace.getConfiguration("syncforge", folder.uri);
+    const legacySyncRemove = folderConfig.inspect<boolean>("syncRemove");
+    const legacySyncRemoveOverride = legacySyncRemove?.workspaceValue ?? legacySyncRemove?.workspaceFolderValue;
+    if (!(overrides.syncRemove ?? legacySyncRemoveOverride ?? profile.syncRemove ?? false)) return;
+    const remoteRoot = overrides.remoteRoot ?? (folderConfig.get<string>("remotePath", "") || undefined) ?? profile.remoteRoot ?? "/";
     let transport: Awaited<ReturnType<typeof createTransport>> | undefined;
     try {
       const credentials = await credentialsFor(profile);
@@ -321,6 +326,7 @@ export function activate(context: vscode.ExtensionContext): void {
       if (isExcluded(relative, cfg(root).get<string[]>("exclude", []))) return;
       const autoPaths = context.workspaceState.get<AutoUploadPath[]>("uploadAfterSavePaths", []);
       const selectedForAutoUpload = autoPaths.some(item => relative === item.path || (item.recursive && relative.startsWith(item.path + path.sep)));
+      if (!selectedForAutoUpload && !cfg(root).get<string>("serverId", "")) return;
       const resolved = await resolveProfile(root);
       if (!resolved || (!resolved.uploadOnSave && !selectedForAutoUpload)) return;
       const stat = await fs.stat(document.uri.fsPath);
