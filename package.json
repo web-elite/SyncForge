@@ -2,7 +2,7 @@
   "name": "syncforge",
   "displayName": "SyncForge",
   "description": "A VS Code-native FTP, FTPS and SFTP profile manager with secure credentials and file transfers.",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "publisher": "alireza-yaghouti",
   "repository": {
     "type": "git",
@@ -77,6 +77,10 @@
       {
         "command": "syncforge.addToExclude",
         "title": "SyncForge: Add to Exclude"
+      },
+      {
+        "command": "syncforge.configureWorkspaceOverrides",
+        "title": "SyncForge: Configure Workspace Overrides"
       }
     ],
     "configuration": {
@@ -95,12 +99,12 @@
         "syncforge.remotePath": {
           "type": "string",
           "default": "",
-          "description": "Workspace remote root; overrides the selected server default."
+          "description": "Legacy workspace remote-root override. Prefer SyncForge: Configure Workspace Overrides; empty uses the server default."
         },
         "syncforge.uploadOnSave": {
           "type": "boolean",
           "default": false,
-          "description": "Upload saved files automatically."
+          "description": "Legacy workspace upload-on-save override. Prefer SyncForge: Configure Workspace Overrides; server default applies when not explicitly set."
         },
         "syncforge.exclude": {
           "type": "array",
@@ -113,6 +117,11 @@
             "**/.git/**"
           ],
           "description": "Workspace-specific exclusion globs."
+        },
+        "syncforge.syncRemove": {
+          "type": "boolean",
+          "default": false,
+          "description": "Legacy workspace setting. Prefer SyncForge: Configure Workspace Overrides; server defaults apply unless overridden."
         }
       }
     },
@@ -173,6 +182,13 @@
           "command": "syncforge.addToExclude",
           "when": "resourceScheme == file",
           "group": "syncforge@1"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "syncforge.configureWorkspaceOverrides",
+          "when": "view == syncforge.sidebar",
+          "group": "navigation"
         }
       ]
     }
