@@ -18,7 +18,7 @@ function workspaceRoot(): string | undefined { return vscode.workspace.workspace
 function cfg() { return vscode.workspace.getConfiguration("syncforge"); }
 function enabled(): boolean { return cfg().get<boolean>("enabled", true); }
 async function chooseServer(): Promise<ServerProfile | undefined> {
-  const servers = await store.list();
+  const servers = await store.list(false);
   if (!servers.length) { void vscode.window.showInformationMessage("No global servers configured. Run SyncForge: Manage Global Servers."); return; }
   const picked = await vscode.window.showQuickPick(servers.map(s => ({ label: s.name, description: `${s.protocol} · ${s.username}@${s.host}:${s.port}`, server: s })), { placeHolder: "Choose a global SyncForge server" });
   return picked?.server;
