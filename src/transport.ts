@@ -7,6 +7,7 @@ import { Credentials, ServerProfile, TransferItem } from "./types";
 
 export interface RemoteTransport {
   connect(): Promise<void>;
+  testDirectory(remoteDirectory: string): Promise<void>;
   ensureDirectory(remoteDirectory: string): Promise<void>;
   upload(item: TransferItem, remotePath: string): Promise<void>;
   download(remotePath: string, localPath: string): Promise<void>;
@@ -23,6 +24,10 @@ class FtpTransport implements RemoteTransport {
     await this.client.access({ host: this.profile.host, port: this.profile.port, user: this.profile.username,
       password: this.credentials.password ?? "", secure: this.profile.protocol === "ftps" || this.profile.secure === true });
   }
+  async testDirectory(remoteDirectory: string): Promise<void> {
+    const entries = await this.client.list(remoteDirectory);
+    if (!Array.isArray(entries)) throw new Error("Remote path is not a readable directory.");
+  }
   async ensureDirectory(remoteDirectory: string): Promise<void> { await this.client.ensureDir(remoteDirectory); }
   async upload(item: TransferItem, remotePath: string): Promise<void> { await this.client.uploadFrom(item.localPath, path.posix.basename(remotePath)); }
   async download(remotePath: string, localPath: string): Promise<void> { await this.client.downloadTo(localPath, remotePath); }
@@ -38,6 +43,11 @@ class SftpTransport implements RemoteTransport {
       if (this.credentials.passphrase) config.passphrase = this.credentials.passphrase;
     } else config.password = this.credentials.password ?? "";
     await this.client.connect(config);
+  }
+  async testDirectory(remoteDirectory: string): Promise<void> {
+    const stats = await this.client.stat(remoteDirectory);
+    if (!stats.isDirectory) throw new Error("Remote path exists but is not a directory.");
+    await this.client.list(remoteDirectory);
   }
   async ensureDirectory(remoteDirectory: string): Promise<void> { await this.client.mkdir(remoteDirectory, true); }
   async upload(item: TransferItem, remotePath: string): Promise<void> { await this.client.fastPut(item.localPath, remotePath, { concurrency: 2, chunkSize: 64 * 1024 }); }
