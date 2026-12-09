@@ -1,0 +1,11 @@
+# Changelog
+
+## 0.2.0
+
+- Added a dedicated server management interface styled with VS Code theme tokens.
+- Added searchable Active, Archived and All profile views.
+- Added profile creation, editing, permanent deletion, archive and restore actions.
+- Added JSON import with Merge and Replace modes, plus metadata-only export.
+- Registered server profile metadata for VS Code Settings Sync.
+- Kept passwords and SSH passphrases in VS Code SecretStorage; credentials are excluded from exports and Settings Sync.
+- Added CI verification for TypeScript compilation and VSIX packaging.
