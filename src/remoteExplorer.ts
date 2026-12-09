@@ -25,6 +25,7 @@ export class RemoteExplorerProvider implements vscode.TreeDataProvider<RemoteNod
       connection = await this.connect();
       if (!connection) return [this.message("Assign a server to this workspace", "info")];
       const directory = element?.remotePath ?? connection.remoteRoot;
+      await connection.transport.connect();
       const entries = await connection.transport.listDirectory(directory);
       return entries.filter(e => e.type !== "other").sort((a,b) => a.type === b.type ? a.name.localeCompare(b.name) : a.type === "directory" ? -1 : 1)
         .map(e => this.node(e, directory, element?.relativePath ?? ""));
