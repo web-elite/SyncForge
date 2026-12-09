@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import { RemoteTransport, RemoteEntry, joinRemote } from "./transport";
 
-export interface RemoteConnection { remoteRoot: string; transport: RemoteTransport; }
+export interface RemoteConnection { profile: import("./types").ServerProfile; remoteRoot: string; transport: RemoteTransport; }
 export interface RemoteNode extends vscode.TreeItem { remotePath: string; relativePath: string; entryType: "directory" | "file"; }
 
 export class RemoteExplorerProvider implements vscode.TreeDataProvider<RemoteNode> {
