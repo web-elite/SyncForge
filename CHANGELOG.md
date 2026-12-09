@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2
+
+- Explicitly activate SyncForge when its Activity Bar view is opened, ensuring the TreeDataProvider is registered before the view requests data.
+
+
 ## 0.2.1
 
 - Fixed the Upload Current File quick-action icon.
