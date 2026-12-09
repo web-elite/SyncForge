@@ -79,7 +79,7 @@ class SftpTransport implements RemoteTransport {
       name: entry.name,
       type: entry.type === "d" ? "directory" : entry.type === "-" ? "file" : "other",
       size: entry.size,
-      modifiedTime: typeof entry.modifyTime === "number" && entry.modifyTime > 0 ? entry.modifyTime * 1000 : undefined
+      modifiedTime: typeof entry.modifyTime === "number" && entry.modifyTime > 0 ? entry.modifyTime : undefined
     }));
   }
   async upload(item: TransferItem, remotePath: string): Promise<void> {
