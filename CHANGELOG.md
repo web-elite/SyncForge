@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.6
+
+- Renamed the Marketplace extension slug to `syncforge-remote` and display name to **SyncForge Remote** to avoid the existing `syncforge` listing.
+
+
 ## 0.2.5
 
 - Added server-level defaults for Remote Path, Upload After Save and Sync Remove.
