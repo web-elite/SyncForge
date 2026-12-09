@@ -12,6 +12,7 @@ export interface ServerProfile {
   privateKeyPath?: string;
   /** Whether FTPS should use explicit TLS. */
   secure?: boolean;
+  archivedAt?: string;
 }
 
 export interface Credentials {
