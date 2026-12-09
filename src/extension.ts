@@ -90,6 +90,23 @@ async function uploadLocalNode(uri?:vscode.Uri):Promise<void>{
     await runUpload(mapped,target,root);
   }catch(e){void vscode.window.showErrorMessage(`Upload failed: ${e instanceof Error?e.message:String(e)}`);}
 }
+async function uploadRemoteNode(node: RemoteNode): Promise<void> {
+  const root = workspaceRoot(); if (!root || !node?.relativePath) return;
+  const localPath = path.join(root, ...node.relativePath.split("/"));
+  try { await fs.access(localPath); await uploadLocalNode(vscode.Uri.file(localPath)); remoteActivityTree?.refresh(); remoteExplorerTree?.refresh(); }
+  catch { void vscode.window.showWarningMessage(`No matching local item exists: ${node.relativePath}`); }
+}
+async function deleteRemoteNode(node: RemoteNode): Promise<void> {
+  if (!node?.remotePath) return;
+  const choice = await vscode.window.showWarningMessage(`Permanently delete remote ${node.entryType === "directory" ? "folder" : "file"} "${node.relativePath}"?`, { modal: true }, "Delete");
+  if (choice !== "Delete") return;
+  let conn: RemoteConnection | undefined;
+  try { conn = await remoteConnection(); if (!conn) return; await conn.transport.connect();
+    if (node.entryType === "directory") await conn.transport.removeDirectory(node.remotePath); else await conn.transport.removeFile(node.remotePath);
+    remoteActivityTree?.refresh(); remoteExplorerTree?.refresh(); void vscode.window.showInformationMessage("Deleted from remote server.");
+  } catch (error) { void vscode.window.showErrorMessage(`Delete failed: ${error instanceof Error ? error.message : String(error)}`); }
+  finally { if (conn) await conn.transport.close().catch(() => undefined); }
+}
 async function renameRemoteNode(node:RemoteNode):Promise<void>{
   if(!node?.remotePath)return;const oldName=node.remotePath.split("/").pop()||"";
   const name=await vscode.window.showInputBox({prompt:"New remote name (same directory)",value:oldName,validateInput:v=>!v.trim()||v.includes("/")||v.includes("\\\\")?"Enter a valid name without path separators.":undefined});
@@ -365,13 +382,15 @@ export function activate(context: vscode.ExtensionContext): void {
   extensionContext = context;
   store = new ServerStore(context);
   refreshDeleteWatchers();
-  context.subscriptions.push(vscode.workspace.onDidChangeWorkspaceFolders(() => refreshDeleteWatchers())); tree = new SyncForgeTreeProvider(store); serverManager = new ServerManager(context, store, () => { tree.refresh(); remoteActivityTree?.refresh(); remoteExplorerTree?.refresh(); }); remoteActivityTree = new RemoteExplorerProvider(remoteConnection, "Workspace Remote"); remoteExplorerTree = new RemoteExplorerProvider(remoteConnection, "Remote Explorer");
+  context.subscriptions.push(vscode.workspace.onDidChangeWorkspaceFolders(() => refreshDeleteWatchers())); tree = new SyncForgeTreeProvider(store); serverManager = new ServerManager(context, store, () => { tree.refresh(); remoteActivityTree?.refresh(); remoteExplorerTree?.refresh(); }); remoteActivityTree = new RemoteExplorerProvider(remoteConnection); remoteExplorerTree = new RemoteExplorerProvider(remoteConnection);
   status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 20); status.command = "syncforge.syncWorkspace"; status.text = "$(sync) SyncForge"; status.tooltip = "SyncForge · Click to upload workspace"; status.show();
   context.subscriptions.push(status, tree, remoteActivityTree, remoteExplorerTree, vscode.window.registerTreeDataProvider("syncforge.sidebar", tree), vscode.window.registerTreeDataProvider("syncforge.remoteTree", remoteActivityTree), vscode.window.registerTreeDataProvider("syncforge.remoteExplorer", remoteExplorerTree),
     vscode.commands.registerCommand("syncforge.refresh", () => {tree.refresh();remoteActivityTree?.refresh();remoteExplorerTree?.refresh();}),
     vscode.commands.registerCommand("syncforge.remoteRefresh", () => {remoteActivityTree?.refresh();remoteExplorerTree?.refresh();}),
     vscode.commands.registerCommand("syncforge.remoteDownload", downloadRemoteNode),
     vscode.commands.registerCommand("syncforge.remoteRename", renameRemoteNode),
+    vscode.commands.registerCommand("syncforge.remoteUpload", uploadRemoteNode),
+    vscode.commands.registerCommand("syncforge.remoteDelete", deleteRemoteNode),
     vscode.commands.registerCommand("syncforge.remoteUploadLocal", uploadLocalNode),
     vscode.commands.registerCommand("syncforge.remoteSync", syncWorkspaceBidirectional),
     vscode.commands.registerCommand("syncforge.assignServer", async (id: string) => { const p = await store.get(id); if (!p) return; await cfg().update("serverId", id, vscode.ConfigurationTarget.Workspace); void vscode.window.showInformationMessage(`SyncForge server set to ${p.name}.`); tree.refresh(); }),
