@@ -2,7 +2,7 @@
   "name": "syncforge-remote",
   "displayName": "SyncForge Remote",
   "description": "A VS Code-native FTP, FTPS and SFTP profile manager with secure credentials and file transfers.",
-  "version": "0.2.6",
+  "version": "0.3.0",
   "publisher": "alireza-yaghouti",
   "repository": {
     "type": "git",
@@ -80,6 +80,26 @@
       {
         "command": "syncforge.configureWorkspaceOverrides",
         "title": "SyncForge: Configure Workspace Overrides"
+      },
+      {
+        "command": "syncforge.remoteRefresh",
+        "title": "SyncForge: Refresh Remote Explorer"
+      },
+      {
+        "command": "syncforge.remoteDownload",
+        "title": "SyncForge: Download Remote Item"
+      },
+      {
+        "command": "syncforge.remoteRename",
+        "title": "SyncForge: Rename Remote Item"
+      },
+      {
+        "command": "syncforge.remoteUploadLocal",
+        "title": "SyncForge: Upload Local Item"
+      },
+      {
+        "command": "syncforge.remoteSync",
+        "title": "SyncForge: Bidirectional Sync"
       }
     ],
     "configuration": {
@@ -159,6 +179,19 @@
           "name": "SyncForge",
           "description": "Manage server profiles and remote transfers",
           "icon": "resources/icon.svg"
+        },
+        {
+          "id": "syncforge.remoteTree",
+          "name": "Remote Workspace",
+          "description": "Browse the assigned server directory and transfer files",
+          "icon": "resources/icon.svg"
+        }
+      ],
+      "explorer": [
+        {
+          "id": "syncforge.remoteExplorer",
+          "name": "SyncForge Remote",
+          "icon": "resources/icon.svg"
         }
       ]
     },
@@ -168,6 +201,26 @@
           "command": "syncforge.openServers",
           "when": "view == syncforge.sidebar && viewItem == serverGroup",
           "group": "inline"
+        },
+        {
+          "command": "syncforge.remoteDownload",
+          "when": "view == syncforge.remoteExplorer && (viewItem == syncforgeRemoteFile || viewItem == syncforgeRemoteDirectory)",
+          "group": "inline@1"
+        },
+        {
+          "command": "syncforge.remoteRename",
+          "when": "view == syncforge.remoteExplorer && (viewItem == syncforgeRemoteFile || viewItem == syncforgeRemoteDirectory)",
+          "group": "inline@2"
+        },
+        {
+          "command": "syncforge.remoteDownload",
+          "when": "view == syncforge.remoteTree && (viewItem == syncforgeRemoteFile || viewItem == syncforgeRemoteDirectory)",
+          "group": "inline@1"
+        },
+        {
+          "command": "syncforge.remoteRename",
+          "when": "view == syncforge.remoteTree && (viewItem == syncforgeRemoteFile || viewItem == syncforgeRemoteDirectory)",
+          "group": "inline@2"
         }
       ],
       "explorer/context": [
@@ -200,12 +253,32 @@
           "command": "syncforge.addToExclude",
           "when": "resourceScheme == file",
           "group": "syncforge@1"
+        },
+        {
+          "command": "syncforge.remoteUploadLocal",
+          "when": "resourceScheme == file",
+          "group": "syncforge@2"
         }
       ],
       "view/title": [
         {
           "command": "syncforge.configureWorkspaceOverrides",
           "when": "view == syncforge.sidebar",
+          "group": "navigation"
+        },
+        {
+          "command": "syncforge.remoteRefresh",
+          "when": "view == syncforge.remoteExplorer || view == syncforge.remoteTree",
+          "group": "navigation"
+        },
+        {
+          "command": "syncforge.remoteSync",
+          "when": "view == syncforge.remoteExplorer || view == syncforge.remoteTree",
+          "group": "navigation"
+        },
+        {
+          "command": "syncforge.remoteUploadLocal",
+          "when": "view == syncforge.remoteExplorer || view == syncforge.remoteTree",
           "group": "navigation"
         }
       ]
