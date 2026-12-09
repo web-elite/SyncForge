@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.3
+
+- Include production runtime dependencies in the VSIX so SFTP transport can load `ssh2-sftp-client` at activation time.
+
+
 ## 0.2.2
 
 - Explicitly activate SyncForge when its Activity Bar view is opened, ensuring the TreeDataProvider is registered before the view requests data.
