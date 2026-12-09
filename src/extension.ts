@@ -7,10 +7,11 @@ import { uploadItems } from "./engine";
 import { createTransport } from "./transport";
 import { isExcluded } from "./excludes";
 import { SyncForgeTreeProvider } from "./activity";
+import { ServerManager } from "./serverManager";
 
 let store: ServerStore;
 let tree: SyncForgeTreeProvider;
-let status: vscode.StatusBarItem;
+let status: vscode.StatusBarItem;\nlet serverManager: ServerManager;
 let active = new Set<string>();
 function workspaceRoot(): string | undefined { return vscode.workspace.workspaceFolders?.[0]?.uri.fsPath; }
 function cfg() { return vscode.workspace.getConfiguration("syncforge"); }
@@ -21,37 +22,7 @@ async function chooseServer(): Promise<ServerProfile | undefined> {
   const picked = await vscode.window.showQuickPick(servers.map(s => ({ label: s.name, description: `${s.protocol} · ${s.username}@${s.host}:${s.port}`, server: s })), { placeHolder: "Choose a global SyncForge server" });
   return picked?.server;
 }
-async function manageServers(): Promise<void> {
-  const action = await vscode.window.showQuickPick(["Add server", "Edit server", "Remove server", "List servers"], { placeHolder: "Manage global server profiles" });
-  if (!action) return;
-  if (action === "Add server") {
-    const protocolText = await vscode.window.showQuickPick(["sftp", "ftp", "ftps"], { placeHolder: "Protocol" }); if (!protocolText) return;
-    const protocol = parseProtocol(protocolText)!;
-    const name = await vscode.window.showInputBox({ prompt: "Friendly server name", ignoreFocusOut: true });
-    const host = await vscode.window.showInputBox({ prompt: "Hostname or IP", ignoreFocusOut: true });
-    const username = await vscode.window.showInputBox({ prompt: "Username", ignoreFocusOut: true });
-    const password = await vscode.window.showInputBox({ prompt: protocol === "sftp" ? "Password (leave blank for private key)" : "Password", password: true, ignoreFocusOut: true });
-    if (!name || !host || !username) return;
-    const portText = await vscode.window.showInputBox({ prompt: "Port", value: protocol === "sftp" ? "22" : "21", validateInput: v => /^\d+$/.test(v) && +v > 0 && +v < 65536 ? null : "Enter a valid TCP port" });
-    if (!portText) return;
-    let privateKeyPath: string | undefined;
-    if (protocol === "sftp" && !password) { const selected = await vscode.window.showOpenDialog({ canSelectMany: false, openLabel: "Select private key" }); privateKeyPath = selected?.[0]?.fsPath; if (!privateKeyPath) return; }
-    const remoteRoot = await vscode.window.showInputBox({ prompt: "Default remote root", value: "/" }); if (remoteRoot === undefined) return;
-    await store.save({ name, protocol, host, port: +portText, username, remoteRoot, privateKeyPath }, { password: password || undefined });
-    tree.refresh(); vscode.window.showInformationMessage(`Saved global server "${name}".`); return;
-  }
-  const servers = await store.list();
-  const selected = await vscode.window.showQuickPick(servers.map(s => ({ label: s.name, description: `${s.protocol} · ${s.host}`, server: s })));
-  if (!selected) return;
-  if (action === "Remove server") {
-    const confirm = await vscode.window.showWarningMessage(`Delete server profile "${selected.server.name}"?`, { modal: true }, "Delete");
-    if (confirm === "Delete") { await store.remove(selected.server.id); tree.refresh(); }
-  } else if (action === "Edit server") {
-    const remoteRoot = await vscode.window.showInputBox({ prompt: "Remote root", value: selected.server.remoteRoot }); if (remoteRoot === undefined) return;
-    await store.save({ ...selected.server, remoteRoot }, await store.credentials(selected.server.id)); tree.refresh(); vscode.window.showInformationMessage("Server profile updated.");
-  } else vscode.window.showInformationMessage(servers.map(s => `${s.name} — ${s.protocol}://${s.host}:${s.port}`).join("\n"));
-}
-async function resolveProfile(): Promise<{ profile: ServerProfile; remoteRoot: string } | undefined> {
+async function manageServers(): Promise<void> { await serverManager.open(); }\nasync function resolveProfile(): Promise<{ profile: ServerProfile; remoteRoot: string } | undefined> {
   if (!workspaceRoot()) { void vscode.window.showWarningMessage("Open a workspace folder first."); return; }
   const id = cfg().get<string>("serverId", "");
   let profile = id ? await store.get(id) : undefined;
@@ -109,7 +80,7 @@ async function downloadRemoteFile(): Promise<void> {
   finally { await transport.close().catch(() => undefined); status.text = "$(cloud-sync) SyncForge"; status.tooltip = "SyncForge · Click to upload workspace"; }
 }
 export function activate(context: vscode.ExtensionContext): void {
-  store = new ServerStore(context); tree = new SyncForgeTreeProvider(store);
+  store = new ServerStore(context); tree = new SyncForgeTreeProvider(store); serverManager = new ServerManager(context, store, () => tree.refresh());
   status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 20); status.command = "syncforge.syncWorkspace"; status.text = "$(cloud-sync) SyncForge"; status.tooltip = "SyncForge · Click to upload workspace"; status.show();
   context.subscriptions.push(status, tree, vscode.window.registerTreeDataProvider("syncforge.sidebar", tree),
     vscode.commands.registerCommand("syncforge.refresh", () => tree.refresh()),
