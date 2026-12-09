@@ -19,10 +19,10 @@ SyncForge is a lightweight VS Code extension to manage remote connection profile
 - Passwords protected with VS Code SecretStorage.
 - Dedicated Activity Bar explorer for actions and configured profiles.
 - Status Bar transfer feedback for uploads and downloads.
-- Workspace server assignment and remote-root override.
+- Workspace server assignment, server-level remote root and workspace-specific overrides.\n- Per-server defaults for Upload After Save and Sync Remove, with per-workspace overrides and inheritance.
 - Upload the active file or scan/upload a workspace.
 - Download an individual remote file to a chosen local destination.
-- Optional Upload on Save.
+- Optional Upload After Save, configured per server or overridden per workspace.\n- Optional Sync Remove: deleting a local file removes the matching remote file when enabled.
 - Exclude globs and sensible dependency/VCS defaults.
 - Runtime dependencies are packaged with the VSIX; native SFTP modules remain external to the esbuild bundle.
 
@@ -61,7 +61,7 @@ Command Palette:
 
 ### Scope
 
-Current transfers: workspace/file upload and single-file remote download. Remote directory browsing, bidirectional sync, conflict detection/resolution, atomic uploads and rollback are not implemented yet.
+Current transfers: workspace/file upload and single-file remote download. Remote directory browsing, bidirectional conflict detection/resolution, atomic uploads and rollback are not implemented yet. Sync Remove is a one-way delete propagation from local file deletion to the corresponding remote file; it does not delete remote directories.
 
 ### Development
 
@@ -88,10 +88,10 @@ Press F5 to launch Extension Development Host.
 - نگهداری رمزها با **VS Code SecretStorage**\n- پنل اختصاصی و هماهنگ با تم VS Code برای مدیریت سرورها\n- افزودن، ویرایش، حذف دائمی، آرشیو و بازیابی پروفایل‌ها\n- جستجو و فیلتر سرورهای فعال و آرشیوشده\n- خروجی و درون‌ریزی JSON با حالت Merge یا Replace\n- امکان همگام‌سازی Metadata پروفایل‌ها با VS Code Settings Sync
 - پنل اختصاصی در Activity Bar برای دسترسی سریع به عملیات و سرورها
 - نمایش وضعیت انتقال در Status Bar
-- انتخاب سرور برای Workspace و Override مسیر مقصد
+- تنظیم Remote Path، Upload After Save و Sync Remove به‌صورت پیش‌فرض برای هر سرور\n- امکان Override مستقل هرکدام برای Workspace و بازگشت به تنظیمات سرور\n- انتخاب سرور برای Workspace و Override مسیر مقصد
 - آپلود فایل جاری یا کل Workspace
 - دانلود یک فایل ریموت در مسیر محلی انتخابی
-- آپلود خودکار بعد از Save (اختیاری)
+- آپلود خودکار بعد از Save با تنظیم مستقل سرور و امکان Override در Workspace\n- Sync Remove اختیاری؛ حذف فایل محلی، فایل متناظر روی سرور را نیز حذف می‌کند
 - Exclude Glob و حذف پوشه‌های متداول وابستگی و Git
 - بسته‌بندی وابستگی‌های Runtime در VSIX با حفظ ماژول‌های Native مربوط به SFTP
 
@@ -131,7 +131,7 @@ Press F5 to launch Extension Development Host.
 
 ### محدوده نسخه فعلی
 
-در حال حاضر آپلود فایل/Workspace و دانلود تکی فایل پشتیبانی می‌شود. Remote directory browsing، Sync دوطرفه، تشخیص و حل Conflict، آپلود Atomic و Rollback هنوز پیاده‌سازی نشده‌اند.
+در حال حاضر آپلود فایل/Workspace و دانلود تکی فایل پشتیبانی می‌شود. Remote directory browsing، Sync دوطرفه و تشخیص/حل Conflict، آپلود Atomic و Rollback هنوز پیاده‌سازی نشده‌اند. Sync Remove فقط حذف فایل را از Local به Remote منتقل می‌کند و حذف پوشه‌های Remote را انجام نمی‌دهد.
 
 ### توسعه
 
