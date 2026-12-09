@@ -39,6 +39,14 @@
       {
         "command": "syncforge.selectServer",
         "title": "SyncForge: Select Workspace Server"
+      },
+      {
+        "command": "syncforge.refresh",
+        "title": "SyncForge: Refresh View"
+      },
+      {
+        "command": "syncforge.assignServer",
+        "title": "SyncForge: Assign Server to Workspace"
       }
     ],
     "configuration": {
@@ -77,6 +85,24 @@
           "description": "Workspace-specific exclusion globs."
         }
       }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "syncforge",
+          "title": "SyncForge",
+          "icon": "resources/syncforge.svg"
+        }
+      ]
+    },
+    "views": {
+      "syncforge": [
+        {
+          "id": "syncforge.sidebar",
+          "name": "SyncForge",
+          "description": "Remote profiles and transfer actions"
+        }
+      ]
     }
   },
   "scripts": {
@@ -100,5 +126,6 @@
     "esbuild": "^0.25.0",
     "typescript": "^5.7.2"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "icon": "resources/syncforge.png"
 }
