@@ -2,7 +2,7 @@
 
 <p align="center"><img src="https://raw.githubusercontent.com/web-elite/SyncForge/main/resources/logo.webp" width="96" alt="SyncForge Remote logo"></p>
 <p align="center"><strong>Fast, secure and focused remote file transfers for Visual Studio Code.</strong></p>
-<p align="center">FTP · FTPS · SFTP | Global profiles | Server manager | Upload & single-file download</p>
+<p align="center">FTP · FTPS · SFTP | Remote Explorer | Bidirectional workspace sync | Rename & transfer</p>
 
 [English](#english) · [فارسی](#فارسی)
 
@@ -19,12 +19,15 @@ SyncForge Remote is a lightweight VS Code extension to manage remote connection 
 - Import/export server profiles as JSON.
 - Profile metadata can participate in VS Code Settings Sync.
 - Passwords protected with VS Code SecretStorage.
-- Dedicated Activity Bar explorer for actions and configured profiles.
+- Dedicated Activity Bar workspace panel plus a native VS Code Explorer view for browsing the assigned remote directory.
+- Remote directory listing with expandable folders, file/folder download, remote rename, and local Explorer context upload.
+- Bidirectional workspace sync: newer timestamp wins; unresolved timestamp/size conflicts are presented for user choice.
 - Status Bar transfer feedback for uploads and downloads.
 - Workspace server assignment, server-level remote root and workspace-specific overrides.
 - Per-server defaults for Upload After Save and Sync Remove, with per-workspace overrides and inheritance. Workspace overrides are stored in workspace settings and can be shared with the project.
 - Upload the active file or scan/upload a workspace.
-- Download an individual remote file to a chosen local destination.
+- Download individual remote files or recursive remote folders into their workspace-relative paths.
+- Rename remote files and folders (and rename the matching local item when it exists).
 - Optional Upload After Save, configured per server or overridden per workspace.
 - Optional Sync Remove: deleting a local file removes the matching remote file when enabled.
 - Exclude globs and sensible dependency/VCS defaults.
@@ -65,7 +68,7 @@ Command Palette:
 
 ### Scope
 
-Current transfers: workspace/file upload and single-file remote download. Remote directory browsing, bidirectional conflict detection/resolution, atomic uploads and rollback are not implemented yet. Sync Remove is a one-way delete propagation from local file deletion to the corresponding remote file; it does not delete remote directories.
+Remote Explorer lists remote files and directories in both the VS Code Explorer and SyncForge Activity Bar panel. Bidirectional Sync compares modification times (with a small tolerance) and sizes; when timestamps are unavailable or ambiguous, it asks whether to upload, download, or skip. It does not propagate deletions or provide transactional rollback. Sync Remove remains a one-way local-file deletion feature.
 
 ### Development
 
