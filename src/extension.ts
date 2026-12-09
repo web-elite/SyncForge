@@ -1,22 +1,45 @@
 import * as vscode from "vscode";
 import * as path from "node:path";
-import { ServerStore, parseProtocol } from "./serverStore";
-import { ServerProfile } from "./types";
+import * as fs from "node:fs/promises";
+import { ServerStore } from "./serverStore";
+import { ServerProfile, TransferItem } from "./types";
 import { scanWorkspace } from "./scanner";
 import { uploadItems } from "./engine";
-import { createTransport } from "./transport";
+import { createTransport, joinRemote, RemoteEntry } from "./transport";
 import { isExcluded } from "./excludes";
 import { SyncForgeTreeProvider } from "./activity";
 import { ServerManager } from "./serverManager";
 
+interface AutoUploadPath { path: string; recursive: boolean; }
 let store: ServerStore;
 let tree: SyncForgeTreeProvider;
 let status: vscode.StatusBarItem;
 let serverManager: ServerManager;
 let active = new Set<string>();
-function workspaceRoot(): string | undefined { return vscode.workspace.workspaceFolders?.[0]?.uri.fsPath; }
+
 function cfg() { return vscode.workspace.getConfiguration("syncforge"); }
 function enabled(): boolean { return cfg().get<boolean>("enabled", true); }
+function workspaceFor(targetPath?: string): vscode.WorkspaceFolder | undefined {
+  const folders = vscode.workspace.workspaceFolders ?? [];
+  if (!targetPath) return folders[0];
+  return folders
+    .filter(folder => {
+      const relative = path.relative(folder.uri.fsPath, targetPath);
+      return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
+    })
+    .sort((a, b) => b.uri.fsPath.length - a.uri.fsPath.length)[0];
+}
+function workspaceRoot(targetPath?: string): string | undefined { return workspaceFor(targetPath)?.uri.fsPath; }
+function relativePath(root: string, target: string): string {
+  const relative = path.relative(root, target);
+  if (!relative || relative === ".") return "";
+  if (relative.startsWith("..") || path.isAbsolute(relative)) throw new Error("Selected resource is outside the workspace.");
+  return relative;
+}
+function selectedPath(uri?: vscode.Uri): string | undefined {
+  const target = uri?.scheme === "file" ? uri.fsPath : vscode.window.activeTextEditor?.document.uri.scheme === "file" ? vscode.window.activeTextEditor.document.uri.fsPath : undefined;
+  return target;
+}
 async function chooseServer(): Promise<ServerProfile | undefined> {
   const servers = await store.list(false);
   if (!servers.length) { void vscode.window.showInformationMessage("No global servers configured. Run SyncForge: Manage Global Servers."); return; }
@@ -24,14 +47,15 @@ async function chooseServer(): Promise<ServerProfile | undefined> {
   return picked?.server;
 }
 async function manageServers(): Promise<void> { await serverManager.open(); }
-async function resolveProfile(): Promise<{ profile: ServerProfile; remoteRoot: string } | undefined> {
-  if (!workspaceRoot()) { void vscode.window.showWarningMessage("Open a workspace folder first."); return; }
+async function resolveProfile(root?: string): Promise<{ profile: ServerProfile; remoteRoot: string } | undefined> {
+  if (!root || !workspaceFor(root)) { void vscode.window.showWarningMessage("Open a workspace folder first and select a resource inside it."); return; }
   const id = cfg().get<string>("serverId", "");
   let profile = id ? await store.get(id) : undefined;
   if (!profile) {
     profile = await chooseServer(); if (!profile) return;
     const persist = await vscode.window.showQuickPick([{ label: "Use for this workspace", value: true }, { label: "Only this operation", value: false }], { placeHolder: "Assign selected server to workspace?" });
-    if (!persist) return; if (persist.value) await cfg().update("serverId", profile.id, vscode.ConfigurationTarget.Workspace);
+    if (!persist) return;
+    if (persist.value) await cfg().update("serverId", profile.id, vscode.ConfigurationTarget.Workspace);
   }
   return { profile, remoteRoot: cfg().get<string>("remotePath", "") || profile.remoteRoot || "/" };
 }
@@ -44,30 +68,131 @@ async function credentialsFor(profile: ServerProfile) {
   }
   return credentials;
 }
-async function runUpload(items: { localPath: string; relativePath: string; size: number }[], key: string): Promise<void> {
+async function runUpload(items: TransferItem[], key: string, root: string): Promise<void> {
   if (!enabled()) { void vscode.window.showWarningMessage("SyncForge is disabled in this workspace."); return; }
-  if (active.has(key)) { void vscode.window.showWarningMessage("A SyncForge operation is already running for this workspace."); return; }
-  const resolved = await resolveProfile(); if (!resolved) return;
+  if (!items.length) { void vscode.window.showInformationMessage("SyncForge: no eligible files found."); return; }
+  if (active.has(key)) { void vscode.window.showWarningMessage("A SyncForge operation is already running for this resource."); return; }
+  const resolved = await resolveProfile(root); if (!resolved) return;
   const credentials = await credentialsFor(resolved.profile); if (!credentials) return;
   active.add(key); status.text = "$(cloud-upload) SyncForge: starting"; status.tooltip = "Upload in progress";
   try {
     await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "SyncForge upload", cancellable: true }, async (progress, token) => {
       const controller = new AbortController(); token.onCancellationRequested(() => controller.abort());
-      await uploadItems(resolved.profile, credentials, items, { workspaceRoot: workspaceRoot()!, remoteRoot: resolved.remoteRoot, concurrency: 2, signal: controller.signal,
+      await uploadItems(resolved.profile, credentials, items, { workspaceRoot: root, remoteRoot: resolved.remoteRoot, concurrency: 2, signal: controller.signal,
         onProgress: p => { progress.report({ message: `${p.completed}/${p.total} · ${p.current ?? ""}`, increment: p.total ? 100 / p.total : 100 }); status.text = `$(cloud-upload) SyncForge ${p.completed}/${p.total}`; status.tooltip = `Uploading ${p.current ?? ""}`; }
       });
     });
-    vscode.window.showInformationMessage(`SyncForge: uploaded ${items.length} file(s).`);
-  } catch (error) { vscode.window.showErrorMessage(`SyncForge upload failed: ${error instanceof Error ? error.message : String(error)}`); }
+    void vscode.window.showInformationMessage(`SyncForge: uploaded ${items.length} file(s).`);
+  } catch (error) { void vscode.window.showErrorMessage(`SyncForge upload failed: ${error instanceof Error ? error.message : String(error)}`); }
   finally { active.delete(key); status.text = "$(sync) SyncForge"; status.tooltip = "SyncForge · Click to upload workspace"; }
+}
+async function uploadSelectedFile(uri?: vscode.Uri): Promise<void> {
+  const target = selectedPath(uri); if (!target) return;
+  const root = workspaceRoot(target); if (!root) return;
+  try {
+    const relative = relativePath(root, target); if (!relative) return;
+    const stat = await fs.stat(target); if (!stat.isFile()) { void vscode.window.showWarningMessage("Select a file to use Upload File."); return; }
+    await runUpload([{ localPath: target, relativePath: relative, size: stat.size }], target, root);
+  } catch (error) { void vscode.window.showErrorMessage(`SyncForge: ${error instanceof Error ? error.message : String(error)}`); }
+}
+async function uploadSelectedFolder(uri?: vscode.Uri): Promise<void> {
+  const target = selectedPath(uri); if (!target) return;
+  const root = workspaceRoot(target); if (!root) return;
+  try {
+    const stat = await fs.stat(target); if (!stat.isDirectory()) { void vscode.window.showWarningMessage("Select a folder to use Upload Folder."); return; }
+    const excludes = cfg().get<string[]>("exclude", []);
+    const scanned = await scanWorkspace(target, excludes);
+    const items = scanned.map(item => ({ ...item, relativePath: relativePath(root, item.localPath) }))
+      .filter(item => !isExcluded(item.relativePath, excludes));
+    await runUpload(items, target, root);
+  } catch (error) { void vscode.window.showErrorMessage(`SyncForge folder upload failed: ${error instanceof Error ? error.message : String(error)}`); }
+}
+async function downloadSelected(uri: vscode.Uri | undefined, expectedDirectory: boolean): Promise<void> {
+  const target = selectedPath(uri); if (!target) return;
+  const root = workspaceRoot(target); if (!root) return;
+  if (!enabled()) return;
+  let transport: Awaited<ReturnType<typeof createTransport>> | undefined;
+  try {
+    const relative = relativePath(root, target); if (!relative) throw new Error("Select a file or folder inside the workspace.");
+    const stat = await fs.stat(target);
+    if (stat.isDirectory() !== expectedDirectory) throw new Error(expectedDirectory ? "Select a folder to download." : "Select a file to download.");
+    const resolved = await resolveProfile(root); if (!resolved) return;
+    const credentials = await credentialsFor(resolved.profile); if (!credentials) return;
+    transport = await createTransport(resolved.profile, credentials);
+    const remoteTarget = joinRemote(resolved.remoteRoot, relative);
+    status.text = "$(cloud-download) SyncForge: downloading"; status.tooltip = `Downloading ${relative}`;
+    await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: expectedDirectory ? "SyncForge folder download" : "SyncForge file download", cancellable: false }, async progress => {
+      await transport!.connect();
+      if (!expectedDirectory) {
+        await fs.mkdir(path.dirname(target), { recursive: true });
+        progress.report({ message: relative });
+        await transport!.download(remoteTarget, target);
+      } else {
+        let completed = 0;
+        const downloadDirectory = async (remoteDir: string, localDir: string): Promise<void> => {
+          await fs.mkdir(localDir, { recursive: true });
+          const entries = await transport!.listDirectory(remoteDir);
+          for (const entry of entries) {
+            if (entry.type === "other" || entry.name === "." || entry.name === "..") continue;
+            const remoteChild = joinRemote(remoteDir, entry.name);
+            const localChild = path.join(localDir, entry.name);
+            if (entry.type === "directory") await downloadDirectory(remoteChild, localChild);
+            else {
+              await fs.mkdir(path.dirname(localChild), { recursive: true });
+              await transport!.download(remoteChild, localChild);
+              completed++;
+              progress.report({ message: `${completed} file(s) · ${path.relative(target, localChild)}` });
+            }
+          }
+        };
+        await downloadDirectory(remoteTarget, target);
+      }
+    });
+    void vscode.window.showInformationMessage(`SyncForge: downloaded ${relative}.`);
+  } catch (error) { void vscode.window.showErrorMessage(`SyncForge download failed: ${error instanceof Error ? error.message : String(error)}`); }
+  finally {
+    if (transport) await transport.close().catch(() => undefined);
+    status.text = "$(sync) SyncForge"; status.tooltip = "SyncForge · Click to upload workspace";
+  }
+}
+async function toggleUploadAfterSave(uri?: vscode.Uri): Promise<void> {
+  const target = selectedPath(uri); if (!target) return;
+  const root = workspaceRoot(target); if (!root) return;
+  try {
+    const relative = relativePath(root, target); if (!relative) throw new Error("Select a file or folder inside the workspace.");
+    const stat = await fs.stat(target);
+    const entries = contextState().get<AutoUploadPath[]>("uploadAfterSavePaths", []);
+    const index = entries.findIndex(item => item.path === relative);
+    if (index >= 0) entries.splice(index, 1);
+    else entries.push({ path: relative, recursive: stat.isDirectory() });
+    await contextState().update("uploadAfterSavePaths", entries);
+    void vscode.window.showInformationMessage(index >= 0 ? `Upload After Save disabled for ${relative}.` : `Upload After Save enabled for ${relative}.`);
+  } catch (error) { void vscode.window.showErrorMessage(`SyncForge: ${error instanceof Error ? error.message : String(error)}`); }
+}
+let extensionContext: vscode.ExtensionContext;
+function contextState(): vscode.Memento { return extensionContext.workspaceState; }
+async function addToExclude(uri?: vscode.Uri): Promise<void> {
+  const target = selectedPath(uri); if (!target) return;
+  const root = workspaceRoot(target); if (!root) return;
+  try {
+    const relative = relativePath(root, target); if (!relative) throw new Error("The workspace root cannot be excluded from this menu.");
+    const stat = await fs.stat(target);
+    const pattern = stat.isDirectory() ? `${relative.split(path.sep).join("/")}/**` : relative.split(path.sep).join("/");
+    const config = cfg();
+    const patterns = config.get<string[]>("exclude", []);
+    if (patterns.includes(pattern)) { void vscode.window.showInformationMessage("This resource is already excluded."); return; }
+    await config.update("exclude", [...patterns, pattern], vscode.ConfigurationTarget.Workspace);
+    void vscode.window.showInformationMessage(`Added to SyncForge exclusions: ${pattern}`);
+  } catch (error) { void vscode.window.showErrorMessage(`SyncForge: ${error instanceof Error ? error.message : String(error)}`); }
 }
 async function downloadRemoteFile(): Promise<void> {
   if (!enabled()) return;
-  const resolved = await resolveProfile(); if (!resolved) return;
+  const root = workspaceRoot(); if (!root) return;
+  const resolved = await resolveProfile(root); if (!resolved) return;
   const remotePath = await vscode.window.showInputBox({ prompt: "Remote absolute file path", placeHolder: "/var/www/site/file.ext", ignoreFocusOut: true });
   if (!remotePath) return;
   const defaultName = path.posix.basename(remotePath.replace(/\\/g, "/"));
-  const target = await vscode.window.showSaveDialog({ saveLabel: "Download with SyncForge", defaultUri: vscode.Uri.file(path.join(workspaceRoot() ?? "", defaultName)) });
+  const target = await vscode.window.showSaveDialog({ saveLabel: "Download with SyncForge", defaultUri: vscode.Uri.file(path.join(root, defaultName)) });
   if (!target) return;
   const credentials = await credentialsFor(resolved.profile); if (!credentials) return;
   const transport = await createTransport(resolved.profile, credentials);
@@ -77,36 +202,44 @@ async function downloadRemoteFile(): Promise<void> {
       progress.report({ message: defaultName });
       await transport.connect(); await transport.download(remotePath, target.fsPath);
     });
-    vscode.window.showInformationMessage(`Downloaded ${defaultName} to ${target.fsPath}`);
-  } catch (error) { vscode.window.showErrorMessage(`SyncForge download failed: ${error instanceof Error ? error.message : String(error)}`); }
+    void vscode.window.showInformationMessage(`Downloaded ${defaultName} to ${target.fsPath}`);
+  } catch (error) { void vscode.window.showErrorMessage(`SyncForge download failed: ${error instanceof Error ? error.message : String(error)}`); }
   finally { await transport.close().catch(() => undefined); status.text = "$(sync) SyncForge"; status.tooltip = "SyncForge · Click to upload workspace"; }
 }
 export function activate(context: vscode.ExtensionContext): void {
+  extensionContext = context;
   store = new ServerStore(context); tree = new SyncForgeTreeProvider(store); serverManager = new ServerManager(context, store, () => tree.refresh());
   status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 20); status.command = "syncforge.syncWorkspace"; status.text = "$(sync) SyncForge"; status.tooltip = "SyncForge · Click to upload workspace"; status.show();
   context.subscriptions.push(status, tree, vscode.window.registerTreeDataProvider("syncforge.sidebar", tree),
     vscode.commands.registerCommand("syncforge.refresh", () => tree.refresh()),
-    vscode.commands.registerCommand("syncforge.assignServer", async (id: string) => { const p = await store.get(id); if (!p) return; await cfg().update("serverId", id, vscode.ConfigurationTarget.Workspace); vscode.window.showInformationMessage(`SyncForge server set to ${p.name}.`); tree.refresh(); }),
+    vscode.commands.registerCommand("syncforge.assignServer", async (id: string) => { const p = await store.get(id); if (!p) return; await cfg().update("serverId", id, vscode.ConfigurationTarget.Workspace); void vscode.window.showInformationMessage(`SyncForge server set to ${p.name}.`); tree.refresh(); }),
     vscode.commands.registerCommand("syncforge.openServers", manageServers),
     vscode.commands.registerCommand("syncforge.selectServer", async () => { const p = await chooseServer(); if (p) await cfg().update("serverId", p.id, vscode.ConfigurationTarget.Workspace); tree.refresh(); }),
     vscode.commands.registerCommand("syncforge.downloadRemoteFile", downloadRemoteFile),
-    vscode.commands.registerCommand("syncforge.uploadCurrentFile", async () => {
-      const root = workspaceRoot(), doc = vscode.window.activeTextEditor?.document; if (!root || !doc || doc.isUntitled || doc.uri.scheme !== "file") return;
-      const relative = path.relative(root, doc.uri.fsPath); if (relative.startsWith("..") || path.isAbsolute(relative)) { void vscode.window.showWarningMessage("File is outside the workspace."); return; }
-      await runUpload([{ localPath: doc.uri.fsPath, relativePath: relative, size: Buffer.byteLength(doc.getText()) }], root);
-    }),
+    vscode.commands.registerCommand("syncforge.uploadCurrentFile", uploadSelectedFile),
+    vscode.commands.registerCommand("syncforge.uploadFile", uploadSelectedFile),
+    vscode.commands.registerCommand("syncforge.uploadFolder", uploadSelectedFolder),
+    vscode.commands.registerCommand("syncforge.downloadFile", (uri?: vscode.Uri) => downloadSelected(uri, false)),
+    vscode.commands.registerCommand("syncforge.downloadFolder", (uri?: vscode.Uri) => downloadSelected(uri, true)),
+    vscode.commands.registerCommand("syncforge.toggleUploadAfterSave", toggleUploadAfterSave),
+    vscode.commands.registerCommand("syncforge.addToExclude", addToExclude),
     vscode.commands.registerCommand("syncforge.syncWorkspace", async () => {
-      const root = workspaceRoot(); if (!root) return; const patterns = cfg().get<string[]>("exclude", []);
+      const folder = workspaceFor(); const root = folder?.uri.fsPath; if (!root) return;
+      const patterns = cfg().get<string[]>("exclude", []);
       status.text = "$(sync~spin) SyncForge: scanning";
       const files = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "SyncForge: scanning workspace" }, () => scanWorkspace(root, patterns));
-      if (!files.length) { status.text = "$(sync) SyncForge"; void vscode.window.showInformationMessage("SyncForge: no eligible files found."); return; }
-      await runUpload(files, root);
+      await runUpload(files, root, root);
     }),
     vscode.workspace.onDidSaveTextDocument(async document => {
-      if (!enabled() || !cfg().get<boolean>("uploadOnSave", false)) return; const root = workspaceRoot(); if (!root || document.uri.scheme !== "file") return;
-      const relative = path.relative(root, document.uri.fsPath); if (relative.startsWith("..") || path.isAbsolute(relative)) return;
+      if (!enabled() || document.uri.scheme !== "file") return;
+      const root = workspaceRoot(document.uri.fsPath); if (!root) return;
+      const relative = relativePath(root, document.uri.fsPath);
       if (isExcluded(relative, cfg().get<string[]>("exclude", []))) return;
-      await runUpload([{ localPath: document.uri.fsPath, relativePath: relative, size: Buffer.byteLength(document.getText()) }], root);
+      const autoPaths = context.workspaceState.get<AutoUploadPath[]>("uploadAfterSavePaths", []);
+      const selectedForAutoUpload = autoPaths.some(item => relative === item.path || (item.recursive && relative.startsWith(item.path + path.sep)));
+      if (!cfg().get<boolean>("uploadOnSave", false) && !selectedForAutoUpload) return;
+      const stat = await fs.stat(document.uri.fsPath);
+      await runUpload([{ localPath: document.uri.fsPath, relativePath: relative, size: stat.size }], document.uri.fsPath, root);
     })
   );
 }
