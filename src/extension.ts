@@ -11,7 +11,8 @@ import { ServerManager } from "./serverManager";
 
 let store: ServerStore;
 let tree: SyncForgeTreeProvider;
-let status: vscode.StatusBarItem;\nlet serverManager: ServerManager;
+let status: vscode.StatusBarItem;
+let serverManager: ServerManager;
 let active = new Set<string>();
 function workspaceRoot(): string | undefined { return vscode.workspace.workspaceFolders?.[0]?.uri.fsPath; }
 function cfg() { return vscode.workspace.getConfiguration("syncforge"); }
@@ -22,7 +23,8 @@ async function chooseServer(): Promise<ServerProfile | undefined> {
   const picked = await vscode.window.showQuickPick(servers.map(s => ({ label: s.name, description: `${s.protocol} · ${s.username}@${s.host}:${s.port}`, server: s })), { placeHolder: "Choose a global SyncForge server" });
   return picked?.server;
 }
-async function manageServers(): Promise<void> { await serverManager.open(); }\nasync function resolveProfile(): Promise<{ profile: ServerProfile; remoteRoot: string } | undefined> {
+async function manageServers(): Promise<void> { await serverManager.open(); }
+async function resolveProfile(): Promise<{ profile: ServerProfile; remoteRoot: string } | undefined> {
   if (!workspaceRoot()) { void vscode.window.showWarningMessage("Open a workspace folder first."); return; }
   const id = cfg().get<string>("serverId", "");
   let profile = id ? await store.get(id) : undefined;
