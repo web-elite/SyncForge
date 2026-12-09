@@ -2,7 +2,7 @@
   "name": "syncforge",
   "displayName": "SyncForge",
   "description": "A VS Code-native FTP, FTPS and SFTP profile manager with secure credentials and file transfers.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "web-elite",
   "repository": {
     "type": "git",
@@ -26,7 +26,8 @@
     "commands": [
       {
         "command": "syncforge.openServers",
-        "title": "SyncForge: Manage Servers"
+        "title": "SyncForge: Manage Servers",
+        "icon": "resources/manage-servers.svg"
       },
       {
         "command": "syncforge.uploadCurrentFile",
@@ -106,6 +107,15 @@
           "name": "SyncForge",
           "description": "Manage server profiles and remote transfers",
           "icon": "resources/icon.svg"
+        }
+      ]
+    },
+    "menus": {
+      "view/item/context": [
+        {
+          "command": "syncforge.openServers",
+          "when": "view == syncforge.sidebar && viewItem == serverGroup",
+          "group": "inline"
         }
       ]
     }
