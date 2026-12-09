@@ -15,7 +15,7 @@ export class SyncForgeTreeProvider implements vscode.TreeDataProvider<SyncForgeN
   refresh(): void { this.emitter.fire(undefined); }
   getTreeItem(element: SyncForgeNode): vscode.TreeItem { return element; }
   async getChildren(): Promise<SyncForgeNode[]> {
-    const servers = await this.store.list();
+    const servers = await this.store.list(false);
     return [
       new SyncForgeNode("Upload Current File", "action", "syncforge.uploadCurrentFile"),
       new SyncForgeNode("Upload Workspace", "action", "syncforge.syncWorkspace"),
