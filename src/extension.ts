@@ -58,7 +58,7 @@ async function chooseServer(): Promise<ServerProfile | undefined> {
   return picked?.server;
 }
 async function manageServers(): Promise<void> { await serverManager.open(); }
-async function resolveProfile(root?: string): Promise<{ profile: ServerProfile; remoteRoot: string } | undefined> {
+async function resolveProfile(root?: string): Promise<{ profile: ServerProfile; remoteRoot: string; uploadOnSave: boolean; syncRemove: boolean } | undefined> {
   if (!root || !workspaceFor(root)) { void vscode.window.showWarningMessage("Open a workspace folder first and select a resource inside it."); return; }
   const workspaceConfig = cfg(root);
   const id = workspaceConfig.get<string>("serverId", "");
@@ -70,7 +70,10 @@ async function resolveProfile(root?: string): Promise<{ profile: ServerProfile; 
     if (persist.value) await workspaceConfig.update("serverId", profile.id, vscode.ConfigurationTarget.Workspace);
   }
   const overrides = workspaceOverrides(profile.id);
-  return { profile, remoteRoot: overrides.remoteRoot ?? profile.remoteRoot ?? "/", uploadOnSave: overrides.uploadOnSave ?? profile.uploadOnSave ?? false, syncRemove: overrides.syncRemove ?? profile.syncRemove ?? false };
+  const legacyUpload = workspaceConfig.inspect<boolean>("uploadOnSave");
+  const legacyUploadOverride = legacyUpload?.workspaceValue ?? legacyUpload?.workspaceFolderValue;
+  const legacyRemotePath = workspaceConfig.get<string>("remotePath", "");
+  return { profile, remoteRoot: overrides.remoteRoot ?? (legacyRemotePath || undefined) ?? profile.remoteRoot ?? "/", uploadOnSave: overrides.uploadOnSave ?? legacyUploadOverride ?? profile.uploadOnSave ?? false, syncRemove: overrides.syncRemove ?? profile.syncRemove ?? false };
 }
 async function credentialsFor(profile: ServerProfile) {
   let credentials = await store.credentials(profile.id);
