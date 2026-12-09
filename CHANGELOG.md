@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- Fixed the Upload Current File quick-action icon.
+- Added an inline server-manager action to the Servers section in the Activity Bar.
+- Preserved FTP, FTPS and SFTP profile and transfer workflows.
+
 ## 0.2.0
 
 - Added a dedicated server management interface styled with VS Code theme tokens.
