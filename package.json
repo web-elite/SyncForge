@@ -47,6 +47,10 @@
       {
         "command": "syncforge.assignServer",
         "title": "SyncForge: Assign Server to Workspace"
+      },
+      {
+        "command": "syncforge.downloadRemoteFile",
+        "title": "SyncForge: Download Remote File"
       }
     ],
     "configuration": {

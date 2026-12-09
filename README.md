@@ -2,7 +2,7 @@
 
 <p align="center"><img src="https://raw.githubusercontent.com/web-elite/SyncForge/main/resources/syncforge.svg" width="96" alt="SyncForge logo"></p>
 <p align="center"><strong>Fast, secure and focused remote file transfers for Visual Studio Code.</strong></p>
-<p align="center">FTP · FTPS · SFTP | Global profiles | Workspace-aware uploads</p>
+<p align="center">FTP · FTPS · SFTP | Global profiles | Upload & single-file download</p>
 
 [English](#english) · [فارسی](#فارسی)
 
@@ -10,42 +10,43 @@
 
 ## English
 
-SyncForge is a lightweight VS Code extension for managing remote server profiles and uploading files or workspaces over FTP, explicit FTPS and SFTP—without putting credentials in project settings.
+SyncForge is a lightweight VS Code extension to manage remote connection profiles and transfer files over FTP, explicit FTPS and SFTP—without storing credentials in project settings.
 
-### Highlights
+### Features
 
-- **FTP / FTPS / SFTP** transport support.
-- **Global server profiles** stored outside the workspace.
-- **SecretStorage-backed credentials**, not plaintext passwords in settings.
-- **Activity Bar view** for quick access to upload actions and saved profiles.
-- **Status Bar feedback** while an upload is running.
-- **Workspace server binding** with a remote-root override.
-- **Upload current file** or scan and upload the workspace.
-- **Upload on Save** (opt-in).
-- **Exclude globs** and built-in exclusions for common dependency/VCS folders.
-- **Bundled runtime** for a leaner VSIX distribution.
+- FTP, FTPS and SFTP transports.
+- Global server profiles outside the workspace.
+- Passwords protected with VS Code SecretStorage.
+- Dedicated Activity Bar explorer for actions and configured profiles.
+- Status Bar transfer feedback for uploads and downloads.
+- Workspace server assignment and remote-root override.
+- Upload the active file or scan/upload a workspace.
+- Download an individual remote file to a chosen local destination.
+- Optional Upload on Save.
+- Exclude globs and sensible dependency/VCS defaults.
+- Bundled runtime dependencies for leaner VSIX packaging.
 
-### Getting started
+### Quick start
 
-1. Install SyncForge.
-2. Open a folder/workspace.
-3. Click the SyncForge icon in the Activity Bar.
-4. Choose **Manage Global Servers** and add a connection.
-5. Select a server for the workspace.
-6. Use **Upload Current File** or **Upload Workspace**.
+1. Install SyncForge and open a project.
+2. Select the SyncForge icon in the Activity Bar.
+3. Choose **Manage Global Servers** and add your host.
+4. Assign a profile to this workspace.
+5. Upload a file/workspace or invoke **Download Remote File**.
 
 Command Palette:
 - `SyncForge: Manage Global Servers`
 - `SyncForge: Select Workspace Server`
 - `SyncForge: Upload Current File`
 - `SyncForge: Sync Workspace`
+- `SyncForge: Download Remote File`
 - `SyncForge: Refresh View`
 
 ### Settings
 
 | Setting | Default | Description |
 |---|---:|---|
-| `syncforge.enabled` | `true` | Enable/disable SyncForge behavior in this workspace |
+| `syncforge.enabled` | `true` | Enable/disable SyncForge in this workspace |
 | `syncforge.serverId` | `""` | Selected global profile ID |
 | `syncforge.remotePath` | `""` | Workspace-specific remote root override |
 | `syncforge.uploadOnSave` | `false` | Upload saved files automatically |
@@ -53,14 +54,14 @@ Command Palette:
 
 ### Security
 
-- Passwords are stored through VS Code SecretStorage.
-- Private-key files remain at their configured local path; key material is not copied into the workspace.
-- Use trusted hosts and secure SFTP/FTPS endpoints. Review destination paths and exclusions before bulk upload.
-- Never commit server credentials.
+- Credentials use VS Code SecretStorage.
+- Private-key files remain on their configured local path.
+- Review destination paths and exclusions before bulk upload.
+- Never commit credentials. Use trusted server identities and secure SFTP/FTPS.
 
-### Current scope
+### Scope
 
-This release focuses on **upload workflows**. Remote browsing, download, two-way synchronization, conflict resolution and atomic/rollback uploads are not implemented yet. It is not a bidirectional mirror.
+Current transfers: workspace/file upload and single-file remote download. Remote directory browsing, bidirectional sync, conflict detection/resolution, atomic uploads and rollback are not implemented yet.
 
 ### Development
 
@@ -69,39 +70,38 @@ npm install
 npm run compile
 npx @vscode/vsce package
 ```
+Press F5 to launch Extension Development Host.
 
-Press F5 to launch the Extension Development Host.
-
-- [Report an issue](https://github.com/web-elite/SyncForge/issues)
-- [Source code](https://github.com/web-elite/SyncForge)
+- [Issues](https://github.com/web-elite/SyncForge/issues)
+- [Repository](https://github.com/web-elite/SyncForge)
 
 ---
 
 ## فارسی
 
-**SyncForge** افزونه‌ای سبک برای انتقال فایل از VS Code به سرورهای ریموت است؛ با پروفایل‌های سراسری، نگهداری امن اطلاعات ورود و دسترسی سریع از Activity Bar و Status Bar.
+**SyncForge** افزونه انتقال فایل از VS Code به سرورهای FTP، FTPS و SFTP است؛ با پروفایل‌های Global، ذخیره امن Credential و رابط یکپارچه در Activity Bar و Status Bar.
 
 ### امکانات
 
-- پشتیبانی از **FTP، FTPS و SFTP**
-- پروفایل سرور Global و خارج از Workspace
-- ذخیره رمز عبور در **VS Code SecretStorage**، نه تنظیمات پروژه
-- پنل اختصاصی SyncForge در **Activity Bar**
-- نمایش وضعیت و پیشرفت آپلود در **Status Bar**
-- اتصال سرور به Workspace و Override مسیر مقصد
-- آپلود فایل جاری یا اسکن و آپلود کل Workspace
-- آپلود خودکار پس از Save به‌صورت اختیاری
-- Exclude Glob و حذف پوشه‌های رایج مانند `node_modules`، `vendor` و `.git`
+- پشتیبانی از FTP، FTPS و SFTP
+- پروفایل سرور خارج از Workspace
+- نگهداری رمزها با **VS Code SecretStorage**
+- پنل اختصاصی در Activity Bar برای دسترسی سریع به عملیات و سرورها
+- نمایش وضعیت انتقال در Status Bar
+- انتخاب سرور برای Workspace و Override مسیر مقصد
+- آپلود فایل جاری یا کل Workspace
+- دانلود یک فایل ریموت در مسیر محلی انتخابی
+- آپلود خودکار بعد از Save (اختیاری)
+- Exclude Glob و حذف پوشه‌های متداول وابستگی و Git
 - Bundle وابستگی‌های Runtime برای VSIX سبک‌تر
 
 ### شروع سریع
 
-1. افزونه را نصب کنید.
-2. پروژه را در VS Code باز کنید.
-3. آیکون SyncForge را از Activity Bar انتخاب کنید.
-4. وارد **Manage Global Servers** شوید و سرور را اضافه کنید.
-5. سرور را برای Workspace انتخاب کنید.
-6. از **Upload Current File** یا **Upload Workspace** استفاده کنید.
+1. افزونه را نصب و پروژه را باز کنید.
+2. آیکون SyncForge را در Activity Bar انتخاب کنید.
+3. **Manage Global Servers** را بزنید و سرور را تعریف کنید.
+4. پروفایل را به Workspace اختصاص دهید.
+5. فایل یا Workspace را آپلود کنید؛ یا **Download Remote File** را برای دریافت یک فایل اجرا کنید.
 
 ### دستورات
 
@@ -109,28 +109,29 @@ Press F5 to launch the Extension Development Host.
 - `SyncForge: Select Workspace Server` — انتخاب سرور پروژه
 - `SyncForge: Upload Current File` — آپلود فایل فعلی
 - `SyncForge: Sync Workspace` — اسکن و آپلود Workspace
+- `SyncForge: Download Remote File` — دانلود یک فایل از سرور
 - `SyncForge: Refresh View` — تازه‌سازی پنل
 
 ### تنظیمات
 
-| تنظیم | پیش‌فرض | توضیح |
+| تنظیم | پیش‌فرض | کاربرد |
 |---|---|---|
-| `syncforge.enabled` | `true` | فعال یا غیرفعال‌کردن افزونه در Workspace |
-| `syncforge.serverId` | خالی | شناسه پروفایل انتخاب‌شده |
-| `syncforge.remotePath` | خالی | Override مسیر مقصد |
-| `syncforge.uploadOnSave` | `false` | آپلود خودکار پس از Save |
-| `syncforge.exclude` | الگوهای رایج | الگوهای حذف از آپلود Workspace |
+| `syncforge.enabled` | `true` | فعال/غیرفعال‌کردن افزونه |
+| `syncforge.serverId` | خالی | شناسه سرور متصل به Workspace |
+| `syncforge.remotePath` | خالی | Override مسیر ریموت |
+| `syncforge.uploadOnSave` | `false` | آپلود خودکار بعد از ذخیره |
+| `syncforge.exclude` | الگوهای رایج | حذف مسیرها از آپلود Workspace |
 
 ### امنیت
 
-- رمزها از SecretStorage خود VS Code استفاده می‌کنند.
-- فایل Private Key در مسیر محلی خودش باقی می‌ماند.
-- قبل از آپلود دسته‌ای، مسیر مقصد و Excludeها را بررسی کنید.
-- اطلاعات اتصال را در Repository یا تنظیمات Workspace ذخیره نکنید.
+- Credentialها در SecretStorage نگهداری می‌شوند.
+- Private Key در مسیر محلی خودش می‌ماند.
+- مسیر مقصد و Excludeها را پیش از انتقال دسته‌ای بررسی کنید.
+- رمزها را در Repository یا تنظیمات پروژه قرار ندهید.
 
 ### محدوده نسخه فعلی
 
-نسخه فعلی روی **آپلود** تمرکز دارد. مرور فایل‌های ریموت، دانلود، همگام‌سازی دوطرفه، تشخیص Conflict و آپلود Atomic هنوز پیاده‌سازی نشده‌اند؛ بنابراین SyncForge در این نسخه ابزار Mirror دوطرفه نیست.
+در حال حاضر آپلود فایل/Workspace و دانلود تکی فایل پشتیبانی می‌شود. Remote directory browsing، Sync دوطرفه، تشخیص و حل Conflict، آپلود Atomic و Rollback هنوز پیاده‌سازی نشده‌اند.
 
 ### توسعه
 
@@ -139,11 +140,10 @@ npm install
 npm run compile
 npx @vscode/vsce package
 ```
+برای اجرای محیط توسعه، پروژه را در VS Code باز کنید و F5 بزنید.
 
-برای اجرای محیط توسعه، پروژه را در VS Code باز کرده و F5 را بزنید.
-
-- [گزارش باگ](https://github.com/web-elite/SyncForge/issues)
-- [مشاهده سورس](https://github.com/web-elite/SyncForge)
+- [گزارش مشکل](https://github.com/web-elite/SyncForge/issues)
+- [سورس پروژه](https://github.com/web-elite/SyncForge)
 
 ---
 
