@@ -24,7 +24,7 @@ SyncForge is a lightweight VS Code extension to manage remote connection profile
 - Download an individual remote file to a chosen local destination.
 - Optional Upload on Save.
 - Exclude globs and sensible dependency/VCS defaults.
-- Bundled runtime dependencies for leaner VSIX packaging.
+- Runtime dependencies are packaged with the VSIX; native SFTP modules remain external to the esbuild bundle.
 
 ### Quick start
 
@@ -93,7 +93,7 @@ Press F5 to launch Extension Development Host.
 - دانلود یک فایل ریموت در مسیر محلی انتخابی
 - آپلود خودکار بعد از Save (اختیاری)
 - Exclude Glob و حذف پوشه‌های متداول وابستگی و Git
-- Bundle وابستگی‌های Runtime برای VSIX سبک‌تر
+- بسته‌بندی وابستگی‌های Runtime در VSIX با حفظ ماژول‌های Native مربوط به SFTP
 
 ### شروع سریع
 
