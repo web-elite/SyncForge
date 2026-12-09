@@ -19,7 +19,7 @@ SyncForge is a lightweight VS Code extension to manage remote connection profile
 - Passwords protected with VS Code SecretStorage.
 - Dedicated Activity Bar explorer for actions and configured profiles.
 - Status Bar transfer feedback for uploads and downloads.
-- Workspace server assignment, server-level remote root and workspace-specific overrides.\n- Per-server defaults for Upload After Save and Sync Remove, with per-workspace overrides and inheritance.
+- Workspace server assignment, server-level remote root and workspace-specific overrides.\n- Per-server defaults for Upload After Save and Sync Remove, with per-workspace overrides and inheritance. Workspace overrides are stored in workspace settings and can be shared with the project.
 - Upload the active file or scan/upload a workspace.
 - Download an individual remote file to a chosen local destination.
 - Optional Upload After Save, configured per server or overridden per workspace.\n- Optional Sync Remove: deleting a local file removes the matching remote file when enabled.
