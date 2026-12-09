@@ -126,7 +126,8 @@ export class ServerManager {
 <div class="field"><label for="password">Password <span class="muted">(leave blank to keep unchanged)</span></label><input id="password" type="password" autocomplete="new-password"></div>
 <div class="field" id="keyField"><label for="key">SSH private key path</label><input id="key" placeholder="C:\Users\you\.ssh\id_ed25519"></div>
 <div class="field" id="passphraseField"><label for="passphrase">Private key passphrase <span class="muted">(optional)</span></label><input id="passphrase" type="password" autocomplete="new-password"></div>
-<div class="field"><label for="remoteRoot">Remote root directory</label><input id="remoteRoot" value="/"></div>\n<div class="field"><label><input id="uploadOnSave" type="checkbox"> Upload After Save (server default)</label></div>\n<div class="field"><label><input id="syncRemove" type="checkbox"> Sync Remove (delete remote file when local file is deleted)</label></div>
+<div class="field"><label for="remoteRoot">Remote root directory</label><input id="remoteRoot" value="/"></div>
+<div class="field"><label><input id="uploadOnSave" type="checkbox"> Upload After Save (server default)</label></div>\n<div class="field"><label><input id="syncRemove" type="checkbox"> Sync Remove (delete remote file when local file is deleted)</label></div>
 <div class="form-actions"><button type="button" id="reset">Clear</button><button class="primary" type="submit">Save profile</button></div>
 </form><div class="hint">Credentials are stored separately using VS Code SecretStorage. They are never included in exports or Settings Sync. Profile metadata can sync across your VS Code devices.</div></div></aside></div>
 <div class="footer"><span>SyncForge · Secure remote profiles</span><span>FTP · FTPS · SFTP</span></div><script nonce="${nonce}">
