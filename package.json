@@ -2,8 +2,8 @@
   "name": "syncforge",
   "displayName": "SyncForge",
   "description": "A VS Code-native FTP, FTPS and SFTP profile manager with secure credentials and file transfers.",
-  "version": "0.2.3",
-  "publisher": "web-elite",
+  "version": "0.2.4",
+  "publisher": "alireza-yaghouti",
   "repository": {
     "type": "git",
     "url": "https://github.com/web-elite/SyncForge.git"
@@ -53,6 +53,30 @@
       {
         "command": "syncforge.downloadRemoteFile",
         "title": "SyncForge: Download Remote File"
+      },
+      {
+        "command": "syncforge.uploadFile",
+        "title": "SyncForge: Upload File"
+      },
+      {
+        "command": "syncforge.uploadFolder",
+        "title": "SyncForge: Upload Folder"
+      },
+      {
+        "command": "syncforge.downloadFile",
+        "title": "SyncForge: Download File"
+      },
+      {
+        "command": "syncforge.downloadFolder",
+        "title": "SyncForge: Download Folder"
+      },
+      {
+        "command": "syncforge.toggleUploadAfterSave",
+        "title": "SyncForge: Upload After Save"
+      },
+      {
+        "command": "syncforge.addToExclude",
+        "title": "SyncForge: Add to Exclude"
       }
     ],
     "configuration": {
@@ -117,6 +141,38 @@
           "command": "syncforge.openServers",
           "when": "view == syncforge.sidebar && viewItem == serverGroup",
           "group": "inline"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "syncforge.uploadFile",
+          "when": "resourceScheme == file && !explorerResourceIsFolder",
+          "group": "syncforge@1"
+        },
+        {
+          "command": "syncforge.uploadFolder",
+          "when": "resourceScheme == file && explorerResourceIsFolder",
+          "group": "syncforge@1"
+        },
+        {
+          "command": "syncforge.downloadFile",
+          "when": "resourceScheme == file && !explorerResourceIsFolder",
+          "group": "syncforge@1"
+        },
+        {
+          "command": "syncforge.downloadFolder",
+          "when": "resourceScheme == file && explorerResourceIsFolder",
+          "group": "syncforge@1"
+        },
+        {
+          "command": "syncforge.toggleUploadAfterSave",
+          "when": "resourceScheme == file",
+          "group": "syncforge@1"
+        },
+        {
+          "command": "syncforge.addToExclude",
+          "when": "resourceScheme == file",
+          "group": "syncforge@1"
         }
       ]
     }
