@@ -1,14 +1,20 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { Client as FtpClient } from "basic-ftp";
+import { Client as FtpClient, FileType } from "basic-ftp";
 import SftpClient from "ssh2-sftp-client";
 import type { ConnectConfig } from "ssh2";
 import { Credentials, ServerProfile, TransferItem } from "./types";
 
+export interface RemoteEntry {
+  name: string;
+  type: "file" | "directory" | "other";
+  size: number;
+}
 export interface RemoteTransport {
   connect(): Promise<void>;
   testDirectory(remoteDirectory: string): Promise<void>;
   ensureDirectory(remoteDirectory: string): Promise<void>;
+  listDirectory(remoteDirectory: string): Promise<RemoteEntry[]>;
   upload(item: TransferItem, remotePath: string): Promise<void>;
   download(remotePath: string, localPath: string): Promise<void>;
   close(): Promise<void>;
@@ -29,7 +35,18 @@ class FtpTransport implements RemoteTransport {
     if (!Array.isArray(entries)) throw new Error("Remote path is not a readable directory.");
   }
   async ensureDirectory(remoteDirectory: string): Promise<void> { await this.client.ensureDir(remoteDirectory); }
-  async upload(item: TransferItem, remotePath: string): Promise<void> { await this.client.uploadFrom(item.localPath, path.posix.basename(remotePath)); }
+  async listDirectory(remoteDirectory: string): Promise<RemoteEntry[]> {
+    const entries = await this.client.list(remoteDirectory);
+    return entries.filter(entry => entry.name !== "." && entry.name !== "..").map(entry => ({
+      name: entry.name,
+      type: entry.type === FileType.Directory ? "directory" : entry.type === FileType.File ? "file" : "other",
+      size: entry.size
+    }));
+  }
+  async upload(item: TransferItem, remotePath: string): Promise<void> {
+    await this.client.ensureDir(path.posix.dirname(remotePath));
+    await this.client.uploadFrom(item.localPath, remotePath);
+  }
   async download(remotePath: string, localPath: string): Promise<void> { await this.client.downloadTo(localPath, remotePath); }
   async close(): Promise<void> { this.client.close(); }
 }
@@ -46,15 +63,26 @@ class SftpTransport implements RemoteTransport {
   }
   async testDirectory(remoteDirectory: string): Promise<void> {
     const stats = await this.client.stat(remoteDirectory);
-    // POSIX S_IFMT / S_IFDIR: verify the remote path is a directory.
-    if ((stats.mode & 0o170000) !== 0o040000) {
-      throw new Error("Remote path exists but is not a directory.");
-    }
+    if ((stats.mode & 0o170000) !== 0o040000) throw new Error("Remote path exists but is not a directory.");
     await this.client.list(remoteDirectory);
   }
   async ensureDirectory(remoteDirectory: string): Promise<void> { await this.client.mkdir(remoteDirectory, true); }
-  async upload(item: TransferItem, remotePath: string): Promise<void> { await this.client.fastPut(item.localPath, remotePath, { concurrency: 2, chunkSize: 64 * 1024 }); }
-  async download(remotePath: string, localPath: string): Promise<void> { await this.client.fastGet(remotePath, localPath, { concurrency: 2, chunkSize: 64 * 1024 }); }
+  async listDirectory(remoteDirectory: string): Promise<RemoteEntry[]> {
+    const entries = await this.client.list(remoteDirectory);
+    return entries.filter(entry => entry.name !== "." && entry.name !== "..").map(entry => ({
+      name: entry.name,
+      type: entry.type === "d" ? "directory" : entry.type === "-" ? "file" : "other",
+      size: entry.size
+    }));
+  }
+  async upload(item: TransferItem, remotePath: string): Promise<void> {
+    await this.ensureDirectory(path.posix.dirname(remotePath));
+    await this.client.fastPut(item.localPath, remotePath, { concurrency: 2, chunkSize: 64 * 1024 });
+  }
+  async download(remotePath: string, localPath: string): Promise<void> {
+    await fs.promises.mkdir(path.dirname(localPath), { recursive: true });
+    await this.client.fastGet(remotePath, localPath, { concurrency: 2, chunkSize: 64 * 1024 });
+  }
   async close(): Promise<void> { await this.client.end(); }
 }
 export function joinRemote(root: string, relative: string): string {
