@@ -2,7 +2,7 @@
 
 <p align="center"><img src="https://raw.githubusercontent.com/web-elite/SyncForge/main/resources/logo.webp" width="96" alt="SyncForge logo"></p>
 <p align="center"><strong>Fast, secure and focused remote file transfers for Visual Studio Code.</strong></p>
-<p align="center">FTP · FTPS · SFTP | Global profiles | Upload & single-file download</p>
+<p align="center">FTP · FTPS · SFTP | Global profiles | Server manager | Upload & single-file download</p>
 
 [English](#english) · [فارسی](#فارسی)
 
@@ -15,7 +15,7 @@ SyncForge is a lightweight VS Code extension to manage remote connection profile
 ### Features
 
 - FTP, FTPS and SFTP transports.
-- Global server profiles outside the workspace.
+- VS Code-native server manager with searchable profiles, add/edit/delete and archive/restore actions.\n- Import/export server profiles as JSON.\n- Profile metadata can participate in VS Code Settings Sync.
 - Passwords protected with VS Code SecretStorage.
 - Dedicated Activity Bar explorer for actions and configured profiles.
 - Status Bar transfer feedback for uploads and downloads.
@@ -35,7 +35,7 @@ SyncForge is a lightweight VS Code extension to manage remote connection profile
 5. Upload a file/workspace or invoke **Download Remote File**.
 
 Command Palette:
-- `SyncForge: Manage Global Servers`
+- `SyncForge: Manage Servers`
 - `SyncForge: Select Workspace Server`
 - `SyncForge: Upload Current File`
 - `SyncForge: Sync Workspace`
@@ -85,7 +85,7 @@ Press F5 to launch Extension Development Host.
 
 - پشتیبانی از FTP، FTPS و SFTP
 - پروفایل سرور خارج از Workspace
-- نگهداری رمزها با **VS Code SecretStorage**
+- نگهداری رمزها با **VS Code SecretStorage**\n- پنل اختصاصی و هماهنگ با تم VS Code برای مدیریت سرورها\n- افزودن، ویرایش، حذف دائمی، آرشیو و بازیابی پروفایل‌ها\n- جستجو و فیلتر سرورهای فعال و آرشیوشده\n- خروجی و درون‌ریزی JSON با حالت Merge یا Replace\n- امکان همگام‌سازی Metadata پروفایل‌ها با VS Code Settings Sync
 - پنل اختصاصی در Activity Bar برای دسترسی سریع به عملیات و سرورها
 - نمایش وضعیت انتقال در Status Bar
 - انتخاب سرور برای Workspace و Override مسیر مقصد
