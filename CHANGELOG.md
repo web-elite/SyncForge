@@ -4,6 +4,7 @@
 
 - Fixed the Upload Current File quick-action icon.
 - Excluded archived profiles from workspace server selection.
+- Kept the native SFTP dependency outside the esbuild bundle so VSIX packaging can retain its runtime binaries.
 - Added an inline server-manager action to the Servers section in the Activity Bar.
 - Preserved FTP, FTPS and SFTP profile and transfer workflows.
 
