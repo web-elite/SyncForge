@@ -1,8 +1,8 @@
 {
-  "name": "syncforge",
-  "displayName": "SyncForge",
+  "name": "syncforge-remote",
+  "displayName": "SyncForge Remote",
   "description": "A VS Code-native FTP, FTPS and SFTP profile manager with secure credentials and file transfers.",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "publisher": "alireza-yaghouti",
   "repository": {
     "type": "git",
@@ -84,7 +84,7 @@
       }
     ],
     "configuration": {
-      "title": "SyncForge",
+      "title": "SyncForge Remote",
       "properties": {
         "syncforge.enabled": {
           "type": "boolean",
