@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import * as fs from "node:fs/promises";
 import { ServerStore } from "./serverStore";
 import { ServerProfile, Protocol } from "./types";
+import { createTransport } from "./transport";
 
 export class ServerManager {
   private panel?: vscode.WebviewPanel;
@@ -69,6 +70,30 @@ export class ServerManager {
         if (!mode) return;
         const count = await this.store.importProfiles(parsed, mode.value as "merge" | "replace");
         this.changed(); await this.refresh(); this.notify(`Imported ${count} profile(s). Credentials must be entered again on this device.`);
+      } else if (message.type === "test") {
+        const profile = await this.store.get(message.id);
+        if (!profile) throw new Error("Server profile not found.");
+        let credentials = await this.store.credentials(profile.id);
+        if (profile.privateKeyPath) {
+          if (!credentials.passphrase) {
+            const passphrase = await vscode.window.showInputBox({ prompt: `SSH key passphrase for ${profile.name} (leave empty if none)`, password: true, ignoreFocusOut: true });
+            if (passphrase === undefined) return;
+            if (passphrase) { credentials = { ...credentials, passphrase }; await this.store.save(profile, { passphrase }); }
+          }
+        } else if (!credentials.password) {
+          const password = await vscode.window.showInputBox({ prompt: `Password for ${profile.name}`, password: true, ignoreFocusOut: true });
+          if (password === undefined) return;
+          credentials = { ...credentials, password };
+          await this.store.save(profile, { password });
+        }
+        const transport = await createTransport(profile, credentials);
+        try {
+          await transport.connect();
+          await transport.testDirectory(profile.remoteRoot || "/");
+          void vscode.window.showInformationMessage(`SyncForge: connection successful. Remote directory is accessible: ${profile.remoteRoot || "/"}`);
+        } finally {
+          await transport.close().catch(() => undefined);
+        }
       } else if (message.type === "assign") {
         await vscode.commands.executeCommand("syncforge.selectServer");
       } else if (message.type === "sync") {
@@ -108,15 +133,15 @@ function send(type,data={}){vscode.postMessage({type,...data})}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function render(){const active=profiles.filter(p=>!p.archivedAt);$("total").textContent=profiles.length;$("active").textContent=active.length;$("archived").textContent=profiles.length-active.length;
 const q=$("search").value.toLowerCase();const shown=profiles.filter(p=>(tab==="all"||(tab==="archived"?!!p.archivedAt:!p.archivedAt))&&[p.name,p.host,p.protocol,p.username].join(" ").toLowerCase().includes(q));
-$("list").innerHTML=shown.length?shown.map(p=>'<article class="server '+(selected===p.id?"selected":"")+'"><div class="server-top"><div><div class="server-name">'+esc(p.name)+'</div><div class="server-meta">'+esc(p.username)+' @ '+esc(p.host)+':'+p.port+'</div><div class="server-meta">'+esc(p.remoteRoot||"/")+'</div></div><span class="pill">'+esc(p.protocol.toUpperCase())+'</span></div><div class="server-actions"><button data-edit="'+esc(p.id)+'">Edit</button>'+(p.archivedAt?'<button data-restore="'+esc(p.id)+'">Restore</button>':'<button data-archive="'+esc(p.id)+'">Archive</button>')+'<button class="danger" data-delete="'+esc(p.id)+'">Delete</button><button data-assign="'+esc(p.id)+'">Use in workspace</button></div></article>').join(""):'<div class="empty">No server profiles here yet.<br><br>Click <b>Add server</b> to create your first connection.</div>';
+$("list").innerHTML=shown.length?shown.map(p=>'<article class="server '+(selected===p.id?"selected":"")+'"><div class="server-top"><div><div class="server-name">'+esc(p.name)+'</div><div class="server-meta">'+esc(p.username)+' @ '+esc(p.host)+':'+p.port+'</div><div class="server-meta">'+esc(p.remoteRoot||"/")+'</div></div><span class="pill">'+esc(p.protocol.toUpperCase())+'</span></div><div class="server-actions"><button data-test="'+esc(p.id)+'">Test connection</button><button data-edit="'+esc(p.id)+'">Edit</button>'+(p.archivedAt?'<button data-restore="'+esc(p.id)+'">Restore</button>':'<button data-archive="'+esc(p.id)+'">Archive</button>')+'<button class="danger" data-delete="'+esc(p.id)+'">Delete</button><button data-assign="'+esc(p.id)+'">Use in workspace</button></div></article>').join(""):'<div class="empty">No server profiles here yet.<br><br>Click <b>Add server</b> to create your first connection.</div>';
 }
 function reset(){selected=null;$("profileForm").reset();$("id").value="";$("port").value=$("protocol").value==="sftp"?"22":"21";$("remoteRoot").value="/";$("formTitle").textContent="New server profile";$("password").value="";$("passphrase").value="";render()}
 function edit(id){const p=profiles.find(x=>x.id===id);if(!p)return;selected=id;$("id").value=p.id;$("name").value=p.name;$("protocol").value=p.protocol;$("port").value=p.port;$("host").value=p.host;$("username").value=p.username;$("key").value=p.privateKeyPath||"";$("remoteRoot").value=p.remoteRoot||"/";$("password").value="";$("passphrase").value="";$("formTitle").textContent="Edit · "+p.name;render()}
 $("protocol").addEventListener("change",()=>{if(!$("id").value)$("port").value=$("protocol").value==="sftp"?"22":"21";const s=$("protocol").value==="sftp";$("keyField").style.display=s?"block":"none";$("passphraseField").style.display=s?"block":"none"});$("protocol").dispatchEvent(new Event("change"));
 $("profileForm").addEventListener("submit",e=>{e.preventDefault();send("save",{password:$("password").value,passphrase:$("passphrase").value,profile:{id:$("id").value||undefined,name:$("name").value,protocol:$("protocol").value,port:$("port").value,host:$("host").value,username:$("username").value,privateKeyPath:$("key").value,remoteRoot:$("remoteRoot").value}});});
-$("list").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;for(const action of ["edit","archive","restore","delete","assign"])if(b.dataset[action]){if(action==="edit")edit(b.dataset[action]);else send(action,{id:b.dataset[action]});}});
+$("list").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;for(const action of ["test","edit","archive","restore","delete","assign"])if(b.dataset[action]){if(action==="edit")edit(b.dataset[action]);else send(action,{id:b.dataset[action]});}});
 $("add").onclick=reset;$("reset").onclick=reset;$("export").onclick=()=>send("export");$("import").onclick=()=>send("import");$("sync").onclick=()=>send("sync");$("search").oninput=render;document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));render()});
-window.addEventListener("message",e=>{const m=e.data;if(m.type==="profiles"){profiles=m.profiles;render()}if(m.type==="notice"){}if(m.type==="error")alert(m.message)});send("load");
+window.addEventListener("message",e=>{const m=e.data;if(m.type==="profiles"){profiles=m.profiles;render()}if(m.type==="notice"){}if(m.type==="error"){alert(m.message)}});send("load");
 </script></body></html>`;
   }
 }
