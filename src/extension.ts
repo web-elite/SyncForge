@@ -262,6 +262,8 @@ function watchWorkspaceFolder(folder: vscode.WorkspaceFolder): void {
     let relative: string;
     try { relative = relativePath(root, uri.fsPath); } catch { return; }
     if (!relative) return;
+    // A rapid recreate/save after deletion must not delete the newly uploaded remote file.
+    try { await fs.access(uri.fsPath); return; } catch { /* The local file is still absent. */ }
     const profileId = vscode.workspace.getConfiguration("syncforge", folder.uri).get<string>("serverId", "");
     if (!profileId) return;
     const profile = await store.get(profileId);
