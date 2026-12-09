@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- Added remote directory tree views in the VS Code Explorer and SyncForge Activity Bar.
+- Added recursive remote listing, download, rename and local Explorer context upload.
+- Added bidirectional workspace sync with newer-file precedence and interactive conflict choices.
+- Added remote modification-time metadata for FTP/FTPS and SFTP and corrected absolute remote-root joining.
+
+
 ## 0.2.6
 
 - Renamed the Marketplace extension slug to `syncforge-remote` and display name to **SyncForge Remote** to avoid the existing `syncforge` listing.
