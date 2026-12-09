@@ -33,13 +33,13 @@ export class SyncForgeTreeProvider implements vscode.TreeDataProvider<SyncForgeN
     if (!element) {
       return [
         new SyncForgeNode("Quick Actions", "group", vscode.TreeItemCollapsibleState.Expanded, undefined, undefined, undefined, "zap"),
-        new SyncForgeNode("Servers", "group", vscode.TreeItemCollapsibleState.Expanded, undefined, undefined, undefined, "server")
+        (() => { const node = new SyncForgeNode("Servers", "group", vscode.TreeItemCollapsibleState.Expanded, undefined, undefined, undefined, "server"); node.contextValue = "serverGroup"; return node; })()
       ];
     }
 
     if (element.label === "Quick Actions") {
       return [
-        new SyncForgeNode("Upload Current File", "action", vscode.TreeItemCollapsibleState.None, "syncforge.uploadCurrentFile", undefined, undefined, "file-up"),
+        new SyncForgeNode("Upload Current File", "action", vscode.TreeItemCollapsibleState.None, "syncforge.uploadCurrentFile", undefined, undefined, "cloud-upload"),
         new SyncForgeNode("Upload Workspace", "action", vscode.TreeItemCollapsibleState.None, "syncforge.syncWorkspace", undefined, undefined, "cloud-upload"),
         new SyncForgeNode("Download Remote File", "action", vscode.TreeItemCollapsibleState.None, "syncforge.downloadRemoteFile", undefined, undefined, "cloud-download"),
         new SyncForgeNode("Select Workspace Server", "action", vscode.TreeItemCollapsibleState.None, "syncforge.selectServer", undefined, undefined, "plug"),
