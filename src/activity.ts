@@ -1,29 +1,61 @@
 import * as vscode from "vscode";
 import { ServerStore } from "./serverStore";
-type NodeKind = "action" | "server";
+
+type NodeKind = "group" | "action" | "server";
+
 class SyncForgeNode extends vscode.TreeItem {
-  constructor(label: string, public readonly kind: NodeKind, public readonly commandId?: string, public readonly argument?: unknown, description?: string) {
-    super(label, vscode.TreeItemCollapsibleState.None); this.description = description;
-    if (commandId) this.command = { command: commandId, title: label, arguments: argument === undefined ? [] : [argument] };
+  constructor(
+    label: string,
+    public readonly kind: NodeKind,
+    collapsible: vscode.TreeItemCollapsibleState = vscode.TreeItemCollapsibleState.None,
+    public readonly commandId?: string,
+    public readonly argument?: unknown,
+    description?: string,
+    icon?: string
+  ) {
+    super(label, collapsible);
+    this.description = description;
     this.contextValue = kind;
+    if (commandId) this.command = { command: commandId, title: label, arguments: argument === undefined ? [] : [argument] };
+    if (icon) this.iconPath = new vscode.ThemeIcon(icon);
   }
 }
+
 export class SyncForgeTreeProvider implements vscode.TreeDataProvider<SyncForgeNode> {
   private emitter = new vscode.EventEmitter<SyncForgeNode | undefined>();
   readonly onDidChangeTreeData = this.emitter.event;
+
   constructor(private store: ServerStore) {}
   refresh(): void { this.emitter.fire(undefined); }
   getTreeItem(element: SyncForgeNode): vscode.TreeItem { return element; }
-  async getChildren(): Promise<SyncForgeNode[]> {
-    const servers = await this.store.list(false);
-    return [
-      new SyncForgeNode("Upload Current File", "action", "syncforge.uploadCurrentFile"),
-      new SyncForgeNode("Upload Workspace", "action", "syncforge.syncWorkspace"),
-      new SyncForgeNode("Download Remote File", "action", "syncforge.downloadRemoteFile"),
-      new SyncForgeNode("Select Workspace Server", "action", "syncforge.selectServer"),
-      new SyncForgeNode("Manage Global Servers", "action", "syncforge.openServers"),
-      ...servers.map(s => new SyncForgeNode(s.name, "server", "syncforge.assignServer", s.id, `${s.protocol} · ${s.host}:${s.port}`))
-    ];
+
+  async getChildren(element?: SyncForgeNode): Promise<SyncForgeNode[]> {
+    if (!element) {
+      return [
+        new SyncForgeNode("Quick Actions", "group", vscode.TreeItemCollapsibleState.Expanded, undefined, undefined, undefined, "zap"),
+        new SyncForgeNode("Servers", "group", vscode.TreeItemCollapsibleState.Expanded, undefined, undefined, undefined, "server")
+      ];
+    }
+
+    if (element.label === "Quick Actions") {
+      return [
+        new SyncForgeNode("Upload Current File", "action", vscode.TreeItemCollapsibleState.None, "syncforge.uploadCurrentFile", undefined, undefined, "file-up"),
+        new SyncForgeNode("Upload Workspace", "action", vscode.TreeItemCollapsibleState.None, "syncforge.syncWorkspace", undefined, undefined, "cloud-upload"),
+        new SyncForgeNode("Download Remote File", "action", vscode.TreeItemCollapsibleState.None, "syncforge.downloadRemoteFile", undefined, undefined, "cloud-download"),
+        new SyncForgeNode("Select Workspace Server", "action", vscode.TreeItemCollapsibleState.None, "syncforge.selectServer", undefined, undefined, "plug"),
+        new SyncForgeNode("Manage Servers", "action", vscode.TreeItemCollapsibleState.None, "syncforge.openServers", undefined, undefined, "settings-gear")
+      ];
+    }
+
+    if (element.label === "Servers") {
+      const servers = await this.store.list(false);
+      return servers.length
+        ? servers.map(s => new SyncForgeNode(s.name, "server", vscode.TreeItemCollapsibleState.None, "syncforge.assignServer", s.id, `${s.protocol.toUpperCase()} · ${s.host}:${s.port}`, "server"))
+        : [new SyncForgeNode("No servers configured", "action", vscode.TreeItemCollapsibleState.None, undefined, undefined, undefined, "info")];
+    }
+
+    return [];
   }
+
   dispose(): void { this.emitter.dispose(); }
 }
