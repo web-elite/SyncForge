@@ -59,7 +59,7 @@ async function runUpload(items: { localPath: string; relativePath: string; size:
     });
     vscode.window.showInformationMessage(`SyncForge: uploaded ${items.length} file(s).`);
   } catch (error) { vscode.window.showErrorMessage(`SyncForge upload failed: ${error instanceof Error ? error.message : String(error)}`); }
-  finally { active.delete(key); status.text = "$(cloud-sync) SyncForge"; status.tooltip = "SyncForge · Click to upload workspace"; }
+  finally { active.delete(key); status.text = "$(sync) SyncForge"; status.tooltip = "SyncForge · Click to upload workspace"; }
 }
 async function downloadRemoteFile(): Promise<void> {
   if (!enabled()) return;
@@ -79,11 +79,11 @@ async function downloadRemoteFile(): Promise<void> {
     });
     vscode.window.showInformationMessage(`Downloaded ${defaultName} to ${target.fsPath}`);
   } catch (error) { vscode.window.showErrorMessage(`SyncForge download failed: ${error instanceof Error ? error.message : String(error)}`); }
-  finally { await transport.close().catch(() => undefined); status.text = "$(cloud-sync) SyncForge"; status.tooltip = "SyncForge · Click to upload workspace"; }
+  finally { await transport.close().catch(() => undefined); status.text = "$(sync) SyncForge"; status.tooltip = "SyncForge · Click to upload workspace"; }
 }
 export function activate(context: vscode.ExtensionContext): void {
   store = new ServerStore(context); tree = new SyncForgeTreeProvider(store); serverManager = new ServerManager(context, store, () => tree.refresh());
-  status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 20); status.command = "syncforge.syncWorkspace"; status.text = "$(cloud-sync) SyncForge"; status.tooltip = "SyncForge · Click to upload workspace"; status.show();
+  status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 20); status.command = "syncforge.syncWorkspace"; status.text = "$(sync) SyncForge"; status.tooltip = "SyncForge · Click to upload workspace"; status.show();
   context.subscriptions.push(status, tree, vscode.window.registerTreeDataProvider("syncforge.sidebar", tree),
     vscode.commands.registerCommand("syncforge.refresh", () => tree.refresh()),
     vscode.commands.registerCommand("syncforge.assignServer", async (id: string) => { const p = await store.get(id); if (!p) return; await cfg().update("serverId", id, vscode.ConfigurationTarget.Workspace); vscode.window.showInformationMessage(`SyncForge server set to ${p.name}.`); tree.refresh(); }),
@@ -99,7 +99,7 @@ export function activate(context: vscode.ExtensionContext): void {
       const root = workspaceRoot(); if (!root) return; const patterns = cfg().get<string[]>("exclude", []);
       status.text = "$(sync~spin) SyncForge: scanning";
       const files = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "SyncForge: scanning workspace" }, () => scanWorkspace(root, patterns));
-      if (!files.length) { status.text = "$(cloud-sync) SyncForge"; void vscode.window.showInformationMessage("SyncForge: no eligible files found."); return; }
+      if (!files.length) { status.text = "$(sync) SyncForge"; void vscode.window.showInformationMessage("SyncForge: no eligible files found."); return; }
       await runUpload(files, root);
     }),
     vscode.workspace.onDidSaveTextDocument(async document => {
