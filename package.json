@@ -2,7 +2,7 @@
   "name": "syncforge",
   "displayName": "SyncForge",
   "description": "A VS Code-native FTP, FTPS and SFTP profile manager with secure credentials and file transfers.",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "publisher": "web-elite",
   "repository": {
     "type": "git",
@@ -19,7 +19,8 @@
     "Other"
   ],
   "activationEvents": [
-    "onStartupFinished"
+    "onStartupFinished",
+    "onView:syncforge.sidebar"
   ],
   "main": "./dist/extension.js",
   "contributes": {
