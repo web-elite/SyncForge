@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1] - 2026-12-09
+- Use VS Code file icon theme for remote files and folders.
+- Add inline Download, Upload, Rename, and Delete actions with tooltips.
+- Add remote file and folder context-menu actions.
+- Keep a single Refresh action in remote directory views.
+- Simplify action labels inside SyncForge views.
+
 ## 0.3.0
 
 - Added remote directory tree views in the VS Code Explorer and SyncForge Activity Bar.
