@@ -234,5 +234,5 @@
     "typescript": "^5.7.2"
   },
   "license": "MIT",
-  "icon": "resources/logo.webp"
+  "icon": "resources/logo.png"
 }
