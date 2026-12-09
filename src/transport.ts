@@ -93,7 +93,7 @@ class SftpTransport implements RemoteTransport {
     await this.client.fastGet(remotePath, localPath, { concurrency: 2, chunkSize: 64 * 1024 });
   }
   async removeFile(remotePath: string): Promise<void> { await this.client.delete(remotePath); }
-  async removeDirectory(remotePath: string): Promise<void> { await this.client.rmdir(remotePath, true); }
+  async removeDirectory(remotePath: string): Promise<void> { await (this.client as unknown as { rmdir(path: string, recursive: boolean): Promise<unknown> }).rmdir(remotePath, true); }
   async rename(oldPath: string, newPath: string): Promise<void> { await (this.client as unknown as { rename(from: string, to: string): Promise<unknown> }).rename(oldPath, newPath); }
   async close(): Promise<void> { await this.client.end(); }
 }
