@@ -95,7 +95,7 @@
         {
           "id": "syncforge",
           "title": "SyncForge",
-          "icon": "resources/syncforge.svg"
+          "icon": "resources/icon-color.svg"
         }
       ]
     },
@@ -104,7 +104,8 @@
         {
           "id": "syncforge.sidebar",
           "name": "SyncForge",
-          "description": "Remote profiles and transfer actions"
+          "description": "Remote profiles and transfer actions",
+          "icon": "resources/icon.svg"
         }
       ]
     }
@@ -131,5 +132,5 @@
     "typescript": "^5.7.2"
   },
   "license": "MIT",
-  "icon": "resources/syncforge.png"
+  "icon": "resources/logo.webp"
 }

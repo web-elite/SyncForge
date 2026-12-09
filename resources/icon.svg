@@ -1,0 +1,35 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+
+    <!-- Upper arrow -->
+    <g stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M300 619
+                 C235 584 190 522 190 439
+                 C190 321 285 239 408 239
+                 H700"/>
+        <path d="M700 179 L800 239 L700 299"/>
+    </g>
+
+    <!-- Lower arrow -->
+    <g stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M724 463
+                 C789 498 834 560 834 643
+                 C834 761 739 843 616 843
+                 H324"/>
+        <path d="M324 903 L224 843 L324 783"/>
+    </g>
+
+    <!-- Server stack -->
+    <g stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="332" y="355" width="360" height="112" rx="25"/>
+        <rect x="332" y="485" width="360" height="112" rx="25"/>
+        <rect x="332" y="615" width="360" height="112" rx="25"/>
+    </g>
+
+    <!-- Server indicators -->
+    <g fill="#fff">
+        <circle cx="632" cy="411" r="17"/>
+        <circle cx="632" cy="541" r="17"/>
+        <circle cx="632" cy="671" r="17"/>
+    </g>
+
+</svg>

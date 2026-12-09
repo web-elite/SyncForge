@@ -1,6 +1,6 @@
 # SyncForge
 
-<p align="center"><img src="https://raw.githubusercontent.com/web-elite/SyncForge/main/resources/syncforge.svg" width="96" alt="SyncForge logo"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/web-elite/SyncForge/main/resources/logo.webp" width="96" alt="SyncForge logo"></p>
 <p align="center"><strong>Fast, secure and focused remote file transfers for Visual Studio Code.</strong></p>
 <p align="center">FTP · FTPS · SFTP | Global profiles | Upload & single-file download</p>
 
