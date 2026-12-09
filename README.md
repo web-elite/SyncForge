@@ -1,6 +1,6 @@
-# SyncForge
+# SyncForge Remote
 
-<p align="center"><img src="https://raw.githubusercontent.com/web-elite/SyncForge/main/resources/logo.webp" width="96" alt="SyncForge logo"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/web-elite/SyncForge/main/resources/logo.webp" width="96" alt="SyncForge Remote logo"></p>
 <p align="center"><strong>Fast, secure and focused remote file transfers for Visual Studio Code.</strong></p>
 <p align="center">FTP · FTPS · SFTP | Global profiles | Server manager | Upload & single-file download</p>
 
@@ -10,19 +10,23 @@
 
 ## English
 
-SyncForge is a lightweight VS Code extension to manage remote connection profiles and transfer files over FTP, explicit FTPS and SFTP—without storing credentials in project settings.
+SyncForge Remote is a lightweight VS Code extension to manage remote connection profiles and transfer files over FTP, explicit FTPS and SFTP—without storing credentials in project settings.
 
 ### Features
 
 - FTP, FTPS and SFTP transports.
-- VS Code-native server manager with searchable profiles, add/edit/delete and archive/restore actions.\n- Import/export server profiles as JSON.\n- Profile metadata can participate in VS Code Settings Sync.
+- VS Code-native server manager with searchable profiles, add/edit/delete and archive/restore actions.
+- Import/export server profiles as JSON.
+- Profile metadata can participate in VS Code Settings Sync.
 - Passwords protected with VS Code SecretStorage.
 - Dedicated Activity Bar explorer for actions and configured profiles.
 - Status Bar transfer feedback for uploads and downloads.
-- Workspace server assignment, server-level remote root and workspace-specific overrides.\n- Per-server defaults for Upload After Save and Sync Remove, with per-workspace overrides and inheritance. Workspace overrides are stored in workspace settings and can be shared with the project.
+- Workspace server assignment, server-level remote root and workspace-specific overrides.
+- Per-server defaults for Upload After Save and Sync Remove, with per-workspace overrides and inheritance. Workspace overrides are stored in workspace settings and can be shared with the project.
 - Upload the active file or scan/upload a workspace.
 - Download an individual remote file to a chosen local destination.
-- Optional Upload After Save, configured per server or overridden per workspace.\n- Optional Sync Remove: deleting a local file removes the matching remote file when enabled.
+- Optional Upload After Save, configured per server or overridden per workspace.
+- Optional Sync Remove: deleting a local file removes the matching remote file when enabled.
 - Exclude globs and sensible dependency/VCS defaults.
 - Runtime dependencies are packaged with the VSIX; native SFTP modules remain external to the esbuild bundle.
 
@@ -79,19 +83,27 @@ Press F5 to launch Extension Development Host.
 
 ## فارسی
 
-**SyncForge** افزونه انتقال فایل از VS Code به سرورهای FTP، FTPS و SFTP است؛ با پروفایل‌های Global، ذخیره امن Credential و رابط یکپارچه در Activity Bar و Status Bar.
+**SyncForge Remote** افزونه انتقال فایل از VS Code به سرورهای FTP، FTPS و SFTP است؛ با پروفایل‌های Global، ذخیره امن Credential و رابط یکپارچه در Activity Bar و Status Bar.
 
 ### امکانات
 
 - پشتیبانی از FTP، FTPS و SFTP
 - پروفایل سرور خارج از Workspace
-- نگهداری رمزها با **VS Code SecretStorage**\n- پنل اختصاصی و هماهنگ با تم VS Code برای مدیریت سرورها\n- افزودن، ویرایش، حذف دائمی، آرشیو و بازیابی پروفایل‌ها\n- جستجو و فیلتر سرورهای فعال و آرشیوشده\n- خروجی و درون‌ریزی JSON با حالت Merge یا Replace\n- امکان همگام‌سازی Metadata پروفایل‌ها با VS Code Settings Sync
+- نگهداری رمزها با **VS Code SecretStorage**
+- پنل اختصاصی و هماهنگ با تم VS Code برای مدیریت سرورها
+- افزودن، ویرایش، حذف دائمی، آرشیو و بازیابی پروفایل‌ها
+- جستجو و فیلتر سرورهای فعال و آرشیوشده
+- خروجی و درون‌ریزی JSON با حالت Merge یا Replace
+- امکان همگام‌سازی Metadata پروفایل‌ها با VS Code Settings Sync
 - پنل اختصاصی در Activity Bar برای دسترسی سریع به عملیات و سرورها
 - نمایش وضعیت انتقال در Status Bar
-- تنظیم Remote Path، Upload After Save و Sync Remove به‌صورت پیش‌فرض برای هر سرور\n- امکان Override مستقل هرکدام برای Workspace و بازگشت به تنظیمات سرور\n- انتخاب سرور برای Workspace و Override مسیر مقصد
+- تنظیم Remote Path، Upload After Save و Sync Remove به‌صورت پیش‌فرض برای هر سرور
+- امکان Override مستقل هرکدام برای Workspace و بازگشت به تنظیمات سرور
+- انتخاب سرور برای Workspace و Override مسیر مقصد
 - آپلود فایل جاری یا کل Workspace
 - دانلود یک فایل ریموت در مسیر محلی انتخابی
-- آپلود خودکار بعد از Save با تنظیم مستقل سرور و امکان Override در Workspace\n- Sync Remove اختیاری؛ حذف فایل محلی، فایل متناظر روی سرور را نیز حذف می‌کند
+- آپلود خودکار بعد از Save با تنظیم مستقل سرور و امکان Override در Workspace
+- Sync Remove اختیاری؛ حذف فایل محلی، فایل متناظر روی سرور را نیز حذف می‌کند
 - Exclude Glob و حذف پوشه‌های متداول وابستگی و Git
 - بسته‌بندی وابستگی‌های Runtime در VSIX با حفظ ماژول‌های Native مربوط به SFTP
 
