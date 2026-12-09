@@ -46,7 +46,10 @@ class SftpTransport implements RemoteTransport {
   }
   async testDirectory(remoteDirectory: string): Promise<void> {
     const stats = await this.client.stat(remoteDirectory);
-    if (!stats.isDirectory) throw new Error("Remote path exists but is not a directory.");
+    // POSIX S_IFMT / S_IFDIR: verify the remote path is a directory.
+    if ((stats.mode & 0o170000) !== 0o040000) {
+      throw new Error("Remote path exists but is not a directory.");
+    }
     await this.client.list(remoteDirectory);
   }
   async ensureDirectory(remoteDirectory: string): Promise<void> { await this.client.mkdir(remoteDirectory, true); }
