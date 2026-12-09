@@ -258,6 +258,7 @@ function watchWorkspaceFolder(folder: vscode.WorkspaceFolder): void {
   const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(folder, "**/*"));
   watcher.onDidDelete(async uri => {
     const root = folder.uri.fsPath;
+    if (!enabled(root)) return;
     let relative: string;
     try { relative = relativePath(root, uri.fsPath); } catch { return; }
     if (!relative) return;
