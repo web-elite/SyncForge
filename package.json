@@ -122,6 +122,25 @@
           "type": "boolean",
           "default": false,
           "description": "Legacy workspace setting. Prefer SyncForge: Configure Workspace Overrides; server defaults apply unless overridden."
+        },
+        "syncforge.serverOverrides": {
+          "type": "object",
+          "default": {},
+          "description": "Per-server workspace overrides. Managed by SyncForge: Configure Workspace Overrides.",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "remoteRoot": {
+                "type": "string"
+              },
+              "uploadOnSave": {
+                "type": "boolean"
+              },
+              "syncRemove": {
+                "type": "boolean"
+              }
+            }
+          }
         }
       }
     },
