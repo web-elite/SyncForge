@@ -1,35 +1,12 @@
-<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
-
-    <!-- Upper arrow -->
-    <g stroke="currentColor" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M300 619
-                 C235 584 190 522 190 439
-                 C190 321 285 239 408 239
-                 H700"/>
-        <path d="M700 179 L800 239 L700 299"/>
-    </g>
-
-    <!-- Lower arrow -->
-    <g stroke="currentColor" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M724 463
-                 C789 498 834 560 834 643
-                 C834 761 739 843 616 843
-                 H324"/>
-        <path d="M324 903 L224 843 L324 783"/>
-    </g>
-
-    <!-- Server stack -->
-    <g stroke="currentColor" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="332" y="355" width="360" height="112" rx="25"/>
-        <rect x="332" y="485" width="360" height="112" rx="25"/>
-        <rect x="332" y="615" width="360" height="112" rx="25"/>
-    </g>
-
-    <!-- Server indicators -->
-    <g fill="currentColor">
-        <circle cx="632" cy="411" r="17"/>
-        <circle cx="632" cy="541" r="17"/>
-        <circle cx="632" cy="671" r="17"/>
-    </g>
-
+<svg xmlns="http://www.w3.org/2000/svg" width="50" height="40" viewBox="0 0 50 40">
+  <g fill="#d7dae0">
+    <path d="M25 8.25a9.75 9.75 0 0 1 8.9 5.78h-3.1a6.9 6.9 0 0 0-11.65-1.6l2.2 2.2h-6.1V8.55l2 2a9.7 9.7 0 0 1 7.75-2.3Z"/>
+    <path d="M25 31.75a9.75 9.75 0 0 1-8.9-5.78h3.1a6.9 6.9 0 0 0 11.65 1.6l-2.2-2.2h6.1v6.08l-2-2A9.7 9.7 0 0 1 25 31.75Z"/>
+    <rect x="19" y="14.5" width="12" height="3.25" rx="1"/>
+    <rect x="19" y="18.9" width="12" height="3.25" rx="1"/>
+    <rect x="19" y="23.3" width="12" height="3.25" rx="1"/>
+    <circle cx="28.4" cy="16.12" r=".72"/>
+    <circle cx="28.4" cy="20.52" r=".72"/>
+    <circle cx="28.4" cy="24.92" r=".72"/>
+  </g>
 </svg>
