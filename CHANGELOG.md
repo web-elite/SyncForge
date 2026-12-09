@@ -3,6 +3,7 @@
 ## 0.2.1
 
 - Fixed the Upload Current File quick-action icon.
+- Excluded archived profiles from workspace server selection.
 - Added an inline server-manager action to the Servers section in the Activity Bar.
 - Preserved FTP, FTPS and SFTP profile and transfer workflows.
 
