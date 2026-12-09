@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.4
+
+- Added Explorer context actions to upload and download files and folders.
+- Added per-file and per-folder Upload After Save toggles stored in workspace state.
+- Added Add to Exclude for files and folders, updating workspace SyncForge exclusions.
+- Added recursive remote folder downloads for FTP, FTPS and SFTP.
+- Changed the Marketplace publisher identifier to `alireza-yaghouti`.
+
+
 ## 0.2.3
 
 - Include production runtime dependencies in the VSIX so SFTP transport can load `ssh2-sftp-client` at activation time.
