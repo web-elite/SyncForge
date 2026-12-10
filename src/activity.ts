@@ -33,7 +33,8 @@ export class SyncForgeTreeProvider implements vscode.TreeDataProvider<SyncForgeN
     if (!element) {
       return [
         new SyncForgeNode("Quick Actions", "group", vscode.TreeItemCollapsibleState.Expanded, undefined, undefined, undefined, "zap"),
-        (() => { const node = new SyncForgeNode("Servers", "group", vscode.TreeItemCollapsibleState.Expanded, undefined, undefined, undefined, "server"); node.contextValue = "serverGroup"; return node; })()
+        (() => { const node = new SyncForgeNode("Servers", "group", vscode.TreeItemCollapsibleState.Expanded, undefined, undefined, undefined, "server"); node.contextValue = "serverGroup"; return node; })(),
+        new SyncForgeNode("Workspace Override", "action", vscode.TreeItemCollapsibleState.None, "syncforge.openWorkspaceOverrides", undefined, "Edit this workspace's transfer settings", "sliders")
       ];
     }
 
