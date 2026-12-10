@@ -8,6 +8,7 @@ export interface SyncOptions {
   concurrency?: number;
   signal?: AbortSignal;
   onProgress?: (progress: TransferProgress) => void;
+  directories?: readonly string[];
 }
 
 export async function uploadItems(profile: ServerProfile, credentials: Credentials, items: readonly TransferItem[], options: SyncOptions): Promise<void> {
@@ -21,6 +22,10 @@ export async function uploadItems(profile: ServerProfile, credentials: Credentia
 
   try {
     await transport.connect();
+    for (const directory of options.directories ?? []) {
+      if (abort()) throw new Error("Operation cancelled");
+      await transport.ensureDirectory(joinRemote(options.remoteRoot, directory));
+    }
     const workers = Array.from({ length: Math.min(concurrency, Math.max(items.length, 1)) }, async () => {
       while (!abort() && !firstError) {
         const index = cursor++;
