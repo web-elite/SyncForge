@@ -10,6 +10,7 @@ import { isExcluded } from "./excludes";
 import { SyncForgeTreeProvider } from "./activity";
 import { ServerManager } from "./serverManager";
 import { RemoteExplorerProvider, RemoteNode, RemoteConnection } from "./remoteExplorer";
+import { WorkspaceOverrideManager } from "./workspaceOverrideManager";
 
 interface AutoUploadPath { path: string; recursive: boolean; }
 interface WorkspaceServerOverrides { remoteRoot?: string; uploadOnSave?: boolean; syncRemove?: boolean; }
@@ -17,6 +18,7 @@ let store: ServerStore;
 let tree: SyncForgeTreeProvider;
 let status: vscode.StatusBarItem;
 let serverManager: ServerManager;
+let workspaceOverrideManager: WorkspaceOverrideManager;
 let active = new Set<string>();
 let remoteActivityTree: RemoteExplorerProvider | undefined;
 let remoteExplorerTree: RemoteExplorerProvider | undefined;
@@ -175,17 +177,55 @@ async function runUpload(items: TransferItem[], key: string, root: string): Prom
   if (active.has(key)) { void vscode.window.showWarningMessage("A SyncForge operation is already running for this resource."); return; }
   const resolved = await resolveProfile(root); if (!resolved) return;
   const credentials = await credentialsFor(resolved.profile); if (!credentials) return;
-  active.add(key); status.text = "$(cloud-upload) SyncForge: starting"; status.tooltip = "Upload in progress";
+  active.add(key); status.text = "$(cloud-upload)"; status.tooltip = "Upload in progress";
   try {
     await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "SyncForge upload", cancellable: true }, async (progress, token) => {
       const controller = new AbortController(); token.onCancellationRequested(() => controller.abort());
       await uploadItems(resolved.profile, credentials, items, { workspaceRoot: root, remoteRoot: resolved.remoteRoot, concurrency: 2, signal: controller.signal,
-        onProgress: p => { progress.report({ message: `${p.completed}/${p.total} · ${p.current ?? ""}`, increment: p.total ? 100 / p.total : 100 }); status.text = `$(cloud-upload) SyncForge ${p.completed}/${p.total}`; status.tooltip = `Uploading ${p.current ?? ""}`; }
+        onProgress: p => { progress.report({ message: `${p.completed}/${p.total} · ${p.current ?? ""}`, increment: p.total ? 100 / p.total : 100 }); status.text = `$(cloud-upload) ${p.completed}/${p.total}`; status.tooltip = `Uploading ${p.current ?? ""}`; }
       });
     });
     void vscode.window.showInformationMessage(`SyncForge: uploaded ${items.length} file(s).`);
   } catch (error) { void vscode.window.showErrorMessage(`SyncForge upload failed: ${error instanceof Error ? error.message : String(error)}`); }
-  finally { active.delete(key); status.text = "$(sync) SyncForge"; status.tooltip = "SyncForge · Click to upload workspace"; }
+  finally { active.delete(key); status.text = "$(sync)"; status.tooltip = "Upload workspace"; }
+}
+async function uploadSelectedResources(uri?: vscode.Uri, selectedUris?: vscode.Uri[]): Promise<void> {
+  const candidates = [...new Map([...(selectedUris ?? []), ...(uri ? [uri] : [])]
+    .filter(item => item?.scheme === "file")
+    .map(item => [item.fsPath, item])).values()];
+  if (!candidates.length) return;
+  const root = workspaceRoot(candidates[0].fsPath);
+  if (!root) return;
+  const excludes = cfg(root).get<string[]>("exclude", []);
+  const selected = candidates.filter(item => workspaceRoot(item.fsPath) === root);
+  const items = new Map<string, TransferItem>();
+  const directories: string[] = [];
+  try {
+    for (const resource of selected) {
+      const target = resource.fsPath;
+      const relative = relativePath(root, target);
+      if (!relative) continue;
+      const stat = await fs.stat(target);
+      if (stat.isDirectory()) {
+        directories.push(relative);
+        const scanned = await scanWorkspace(target, excludes);
+        for (const item of scanned) {
+          const workspaceRelative = relativePath(root, item.localPath).split(path.sep).join("/");
+          if (!isExcluded(workspaceRelative, excludes)) items.set(item.localPath, { ...item, relativePath: workspaceRelative });
+        }
+      } else if (stat.isFile() && !isExcluded(relative, excludes)) {
+        items.set(target, { localPath: target, relativePath: relative.split(path.sep).join("/"), size: stat.size });
+      }
+    }
+    const ordered = [...items.values()].sort((a, b) => a.relativePath.localeCompare(b.relativePath));
+    if (!ordered.length) {
+      void vscode.window.showInformationMessage("No eligible files found in the selected resources.");
+      return;
+    }
+    await runUpload(ordered, selected.map(item => item.fsPath).sort().join("|"), root);
+  } catch (error) {
+    void vscode.window.showErrorMessage(`Upload failed: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }
 async function uploadSelectedFile(uri?: vscode.Uri): Promise<void> {
   const target = selectedPath(uri); if (!target) return;
@@ -221,7 +261,7 @@ async function downloadSelected(uri: vscode.Uri | undefined, expectedDirectory: 
     const credentials = await credentialsFor(resolved.profile); if (!credentials) return;
     transport = await createTransport(resolved.profile, credentials);
     const remoteTarget = joinRemote(resolved.remoteRoot, relative);
-    status.text = "$(cloud-download) SyncForge: downloading"; status.tooltip = `Downloading ${relative}`;
+    status.text = "$(cloud-download)"; status.tooltip = `Downloading ${relative}`;
     await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: expectedDirectory ? "SyncForge folder download" : "SyncForge file download", cancellable: false }, async progress => {
       await transport!.connect();
       if (!expectedDirectory) {
@@ -253,7 +293,7 @@ async function downloadSelected(uri: vscode.Uri | undefined, expectedDirectory: 
   } catch (error) { void vscode.window.showErrorMessage(`SyncForge download failed: ${error instanceof Error ? error.message : String(error)}`); }
   finally {
     if (transport) await transport.close().catch(() => undefined);
-    status.text = "$(sync) SyncForge"; status.tooltip = "SyncForge · Click to upload workspace";
+    status.text = "$(sync)"; status.tooltip = "Upload workspace";
   }
 }
 async function toggleUploadAfterSave(uri?: vscode.Uri): Promise<void> {
@@ -382,7 +422,7 @@ export function activate(context: vscode.ExtensionContext): void {
   extensionContext = context;
   store = new ServerStore(context);
   refreshDeleteWatchers();
-  context.subscriptions.push(vscode.workspace.onDidChangeWorkspaceFolders(() => refreshDeleteWatchers())); tree = new SyncForgeTreeProvider(store); serverManager = new ServerManager(context, store, () => { tree.refresh(); remoteActivityTree?.refresh(); remoteExplorerTree?.refresh(); }); remoteActivityTree = new RemoteExplorerProvider(remoteConnection); remoteExplorerTree = new RemoteExplorerProvider(remoteConnection);
+  context.subscriptions.push(vscode.workspace.onDidChangeWorkspaceFolders(() => refreshDeleteWatchers())); tree = new SyncForgeTreeProvider(store); serverManager = new ServerManager(context, store, () => { tree.refresh(); remoteActivityTree?.refresh(); remoteExplorerTree?.refresh(); }); workspaceOverrideManager = new WorkspaceOverrideManager(context, store, () => tree.refresh()); remoteActivityTree = new RemoteExplorerProvider(remoteConnection); remoteExplorerTree = new RemoteExplorerProvider(remoteConnection);
   status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 20); status.command = "syncforge.syncWorkspace"; status.text = "$(sync) SyncForge"; status.tooltip = "SyncForge · Click to upload workspace"; status.show();
   context.subscriptions.push(status, tree, remoteActivityTree, remoteExplorerTree, vscode.window.registerTreeDataProvider("syncforge.sidebar", tree), vscode.window.registerTreeDataProvider("syncforge.remoteTree", remoteActivityTree), vscode.window.registerTreeDataProvider("syncforge.remoteExplorer", remoteExplorerTree),
     vscode.commands.registerCommand("syncforge.refresh", () => {tree.refresh();remoteActivityTree?.refresh();remoteExplorerTree?.refresh();}),
@@ -392,6 +432,8 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("syncforge.remoteUpload", uploadRemoteNode),
     vscode.commands.registerCommand("syncforge.remoteDelete", deleteRemoteNode),
     vscode.commands.registerCommand("syncforge.remoteUploadLocal", uploadLocalNode),
+    vscode.commands.registerCommand("syncforge.uploadSelection", uploadSelectedResources),
+    vscode.commands.registerCommand("syncforge.openWorkspaceOverrides", () => workspaceOverrideManager.open()),
     vscode.commands.registerCommand("syncforge.remoteSync", syncWorkspaceBidirectional),
     vscode.commands.registerCommand("syncforge.assignServer", async (id: string) => { const p = await store.get(id); if (!p) return; await cfg().update("serverId", id, vscode.ConfigurationTarget.Workspace); void vscode.window.showInformationMessage(`SyncForge server set to ${p.name}.`); tree.refresh(); }),
     vscode.commands.registerCommand("syncforge.openServers", manageServers),
@@ -408,7 +450,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("syncforge.syncWorkspace", async () => {
       const folder = workspaceFor(); const root = folder?.uri.fsPath; if (!root) return;
       const patterns = cfg(root).get<string[]>("exclude", []);
-      status.text = "$(sync~spin) SyncForge: scanning";
+      status.text = "$(sync~spin)";
       const files = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "SyncForge: scanning workspace" }, () => scanWorkspace(root, patterns));
       await runUpload(files, root, root);
     }),
