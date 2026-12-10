@@ -378,7 +378,7 @@ async function downloadRemoteFile(): Promise<void> {
   if (!target) return;
   const credentials = await credentialsFor(resolved.profile); if (!credentials) return;
   const transport = await createTransport(resolved.profile, credentials);
-  status.text = "$(cloud-download) SyncForge: downloading"; status.tooltip = `Downloading ${remotePath}`;
+  status.text = "$(cloud-download)"; status.tooltip = `Downloading ${remotePath}`;
   try {
     await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "SyncForge download", cancellable: false }, async progress => {
       progress.report({ message: defaultName });
@@ -386,7 +386,7 @@ async function downloadRemoteFile(): Promise<void> {
     });
     void vscode.window.showInformationMessage(`Downloaded ${defaultName} to ${target.fsPath}`);
   } catch (error) { void vscode.window.showErrorMessage(`SyncForge download failed: ${error instanceof Error ? error.message : String(error)}`); }
-  finally { await transport.close().catch(() => undefined); status.text = "$(sync) SyncForge"; status.tooltip = "SyncForge · Click to upload workspace"; }
+  finally { await transport.close().catch(() => undefined); status.text = "$(sync)"; status.tooltip = "Upload workspace"; }
 }
 const deleteWatchers = new Map<string, vscode.FileSystemWatcher>();
 function watchWorkspaceFolder(folder: vscode.WorkspaceFolder): void {
