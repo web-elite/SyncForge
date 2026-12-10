@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.2] - 2026-12-10
+- Changed the Marketplace extension slug to `syncforge-remote-explorer` after the previous listing was removed.
+
+
 ## [0.3.1] - 2026-12-09
 - Use VS Code file icon theme for remote files and folders.
 - Add inline Download, Upload, Rename, and Delete actions with tooltips.
