@@ -1,8 +1,8 @@
 {
-  "name": "syncforge-remote-explorer",
+  "name": "syncforge-remote-webelite",
   "displayName": "SyncForge Remote",
   "description": "A VS Code-native FTP, FTPS and SFTP profile manager with secure credentials and file transfers.",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "publisher": "alireza-yaghouti",
   "repository": {
     "type": "git",
