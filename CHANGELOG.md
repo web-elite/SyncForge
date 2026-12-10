@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.3] - 2026-12-10
+- Set the Marketplace extension slug to `syncforge-remote-webelite`.
+
+
 ## [0.3.2] - 2026-12-10
 - Changed the Marketplace extension slug to `syncforge-remote-explorer` after the previous listing was removed.
 
