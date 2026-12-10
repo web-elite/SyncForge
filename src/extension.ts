@@ -173,7 +173,7 @@ async function credentialsFor(profile: ServerProfile) {
 }
 async function runUpload(items: TransferItem[], key: string, root: string, directories: string[] = []): Promise<void> {
   if (!enabled(root)) { void vscode.window.showWarningMessage("SyncForge is disabled in this workspace."); return; }
-  if (!items.length) { void vscode.window.showInformationMessage("SyncForge: no eligible files found."); return; }
+  if (!items.length && !directories.length) { void vscode.window.showInformationMessage("No eligible files or folders found."); return; }
   if (active.has(key)) { void vscode.window.showWarningMessage("A SyncForge operation is already running for this resource."); return; }
   const resolved = await resolveProfile(root); if (!resolved) return;
   const credentials = await credentialsFor(resolved.profile); if (!credentials) return;
@@ -185,7 +185,7 @@ async function runUpload(items: TransferItem[], key: string, root: string, direc
         onProgress: p => { progress.report({ message: `${p.completed}/${p.total} · ${p.current ?? ""}`, increment: p.total ? 100 / p.total : 100 }); status.text = `$(cloud-upload) ${p.completed}/${p.total}`; status.tooltip = `Uploading ${p.current ?? ""}`; }
       });
     });
-    void vscode.window.showInformationMessage(`SyncForge: uploaded ${items.length} file(s).`);
+    void vscode.window.showInformationMessage(items.length ? `Uploaded ${items.length} file(s).` : `Created ${directories.length} remote folder(s).`);
   } catch (error) { void vscode.window.showErrorMessage(`SyncForge upload failed: ${error instanceof Error ? error.message : String(error)}`); }
   finally { active.delete(key); status.text = "$(sync)"; status.tooltip = "Upload workspace"; }
 }
@@ -232,8 +232,8 @@ async function uploadSelectedResources(uri?: vscode.Uri, selectedUris?: vscode.U
       }
     }
     const ordered = [...items.values()].sort((a, b) => a.relativePath.localeCompare(b.relativePath));
-    if (!ordered.length) {
-      void vscode.window.showInformationMessage("No eligible files found in the selected resources.");
+    if (!ordered.length && !directories.size) {
+      void vscode.window.showInformationMessage("No eligible files or folders found in the selected resources.");
       return;
     }
     await runUpload(ordered, selected.map(item => item.fsPath).sort().join("|"), root, [...directories].sort());
