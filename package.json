@@ -26,60 +26,57 @@
     "commands": [
       {
         "command": "syncforge.openServers",
-        "title": "SyncForge: Manage Servers",
+        "title": "Manage Servers",
         "icon": "resources/manage-servers.svg"
       },
       {
         "command": "syncforge.uploadCurrentFile",
-        "title": "SyncForge: Upload Current File"
+        "title": "Upload Current File"
       },
       {
         "command": "syncforge.syncWorkspace",
-        "title": "SyncForge: Sync Workspace"
+        "title": "Sync Workspace"
       },
       {
         "command": "syncforge.selectServer",
-        "title": "SyncForge: Select Workspace Server"
+        "title": "Select Workspace Server"
       },
       {
         "command": "syncforge.refresh",
-        "title": "SyncForge: Refresh View"
+        "title": "Refresh View"
       },
       {
         "command": "syncforge.assignServer",
-        "title": "SyncForge: Assign Server to Workspace"
+        "title": "Assign Server to Workspace"
       },
       {
         "command": "syncforge.downloadRemoteFile",
-        "title": "SyncForge: Download Remote File"
+        "title": "Download Remote File"
       },
       {
-        "command": "syncforge.uploadFile",
-        "title": "SyncForge: Upload File"
-      },
-      {
-        "command": "syncforge.uploadFolder",
-        "title": "SyncForge: Upload Folder"
+        "command": "syncforge.uploadSelection",
+        "title": "Upload Selected",
+        "icon": "$(cloud-upload)"
       },
       {
         "command": "syncforge.downloadFile",
-        "title": "SyncForge: Download File"
+        "title": "Download File"
       },
       {
         "command": "syncforge.downloadFolder",
-        "title": "SyncForge: Download Folder"
+        "title": "Download Folder"
       },
       {
         "command": "syncforge.toggleUploadAfterSave",
-        "title": "SyncForge: Upload After Save"
+        "title": "Upload After Save"
       },
       {
         "command": "syncforge.addToExclude",
-        "title": "SyncForge: Add to Exclude"
+        "title": "Add to Exclude"
       },
       {
         "command": "syncforge.configureWorkspaceOverrides",
-        "title": "SyncForge: Configure Workspace Overrides"
+        "title": "Configure Workspace Overrides"
       },
       {
         "command": "syncforge.remoteRefresh",
@@ -115,6 +112,10 @@
         "command": "syncforge.remoteDelete",
         "title": "Delete",
         "icon": "$(trash)"
+      },
+      {
+        "command": "syncforge.openWorkspaceOverrides",
+        "title": "Workspace Override"
       }
     ],
     "configuration": {
@@ -300,13 +301,8 @@
       ],
       "explorer/context": [
         {
-          "command": "syncforge.uploadFile",
-          "when": "resourceScheme == file && !explorerResourceIsFolder",
-          "group": "syncforge@1"
-        },
-        {
-          "command": "syncforge.uploadFolder",
-          "when": "resourceScheme == file && explorerResourceIsFolder",
+          "command": "syncforge.uploadSelection",
+          "when": "resourceScheme == file",
           "group": "syncforge@1"
         },
         {
@@ -336,11 +332,6 @@
         }
       ],
       "view/title": [
-        {
-          "command": "syncforge.configureWorkspaceOverrides",
-          "when": "view == syncforge.sidebar",
-          "group": "navigation"
-        },
         {
           "command": "syncforge.remoteRefresh",
           "when": "view == syncforge.remoteExplorer || view == syncforge.remoteTree",
