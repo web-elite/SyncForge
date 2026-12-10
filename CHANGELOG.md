@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.4] - 2026-12-10
+- Add a dedicated Workspace Override editor backed by workspace settings.
+- Add multi-selection upload from the VS Code Explorer context menu.
+- Create selected remote folders, including empty nested directories, before transferring files.
+- Replace verbose command titles and transfer status labels with concise labels and icon-only status feedback.
+
+
 ## [0.3.3] - 2026-12-10
 - Set the Marketplace extension slug to `syncforge-remote-webelite`.
 
