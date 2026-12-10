@@ -23,9 +23,9 @@ SyncForge Remote is a lightweight VS Code extension to manage remote connection 
 - Remote directory listing with expandable folders, file/folder download, remote rename, and local Explorer context upload.
 - Bidirectional workspace sync: newer timestamp wins; unresolved timestamp/size conflicts are presented for user choice.
 - Status Bar transfer feedback for uploads and downloads.
-- Workspace server assignment, server-level remote root and workspace-specific overrides.
+- Workspace server assignment, server-level remote root and a dedicated Workspace Override editor backed by workspace settings.
 - Per-server defaults for Upload After Save and Sync Remove, with per-workspace overrides and inheritance. Workspace overrides are stored in workspace settings and can be shared with the project.
-- Upload the active file or scan/upload a workspace.
+- Upload the active file, multiple selected files/folders from Explorer, or scan/upload a workspace.
 - Download individual remote files or recursive remote folders into their workspace-relative paths.
 - Rename remote files and folders (and rename the matching local item when it exists).
 - Optional Upload After Save, configured per server or overridden per workspace.
@@ -39,7 +39,8 @@ SyncForge Remote is a lightweight VS Code extension to manage remote connection 
 2. Select the SyncForge icon in the Activity Bar.
 3. Choose **Manage Global Servers** and add your host.
 4. Assign a profile to this workspace.
-5. Upload a file/workspace or invoke **Download Remote File**.
+5. Upload a file, multi-select files/folders and choose **Upload Selected**, or invoke **Download Remote File**.
+6. Open **Workspace Override** in the SyncForge Activity Bar to edit workspace-level transfer settings.
 
 Command Palette:
 - `SyncForge: Manage Servers`
@@ -101,9 +102,9 @@ Press F5 to launch Extension Development Host.
 - پنل اختصاصی در Activity Bar برای دسترسی سریع به عملیات و سرورها
 - نمایش وضعیت انتقال در Status Bar
 - تنظیم Remote Path، Upload After Save و Sync Remove به‌صورت پیش‌فرض برای هر سرور
-- امکان Override مستقل هرکدام برای Workspace و بازگشت به تنظیمات سرور
+- پنل مستقل Workspace Override برای ویرایش فیلدی تنظیمات پروژه و بازگشت به مقادیر سرور
 - انتخاب سرور برای Workspace و Override مسیر مقصد
-- آپلود فایل جاری یا کل Workspace
+- آپلود فایل جاری، چند فایل/پوشه انتخاب‌شده از Explorer یا کل Workspace
 - دانلود یک فایل ریموت در مسیر محلی انتخابی
 - آپلود خودکار بعد از Save با تنظیم مستقل سرور و امکان Override در Workspace
 - Sync Remove اختیاری؛ حذف فایل محلی، فایل متناظر روی سرور را نیز حذف می‌کند
