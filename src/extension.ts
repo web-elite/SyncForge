@@ -437,7 +437,7 @@ export function activate(context: vscode.ExtensionContext): void {
   store = new ServerStore(context);
   refreshDeleteWatchers();
   context.subscriptions.push(vscode.workspace.onDidChangeWorkspaceFolders(() => refreshDeleteWatchers())); tree = new SyncForgeTreeProvider(store); serverManager = new ServerManager(context, store, () => { tree.refresh(); remoteActivityTree?.refresh(); remoteExplorerTree?.refresh(); }); workspaceOverrideManager = new WorkspaceOverrideManager(context, store, () => tree.refresh()); remoteActivityTree = new RemoteExplorerProvider(remoteConnection); remoteExplorerTree = new RemoteExplorerProvider(remoteConnection);
-  status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 20); status.command = "syncforge.syncWorkspace"; status.text = "$(sync) SyncForge"; status.tooltip = "SyncForge · Click to upload workspace"; status.show();
+  status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 20); status.command = "syncforge.syncWorkspace"; status.text = "$(sync)"; status.tooltip = "Upload workspace"; status.show();
   context.subscriptions.push(status, tree, remoteActivityTree, remoteExplorerTree, vscode.window.registerTreeDataProvider("syncforge.sidebar", tree), vscode.window.registerTreeDataProvider("syncforge.remoteTree", remoteActivityTree), vscode.window.registerTreeDataProvider("syncforge.remoteExplorer", remoteExplorerTree),
     vscode.commands.registerCommand("syncforge.refresh", () => {tree.refresh();remoteActivityTree?.refresh();remoteExplorerTree?.refresh();}),
     vscode.commands.registerCommand("syncforge.remoteRefresh", () => {remoteActivityTree?.refresh();remoteExplorerTree?.refresh();}),
