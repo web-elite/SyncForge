@@ -73,8 +73,10 @@ async function remoteConnection(): Promise<RemoteConnection | undefined> {
   const credentials=await credentialsFor(profile); if(!credentials)return;
   return {profile,remoteRoot,transport:await createTransport(profile,credentials)};
 }
-async function downloadRemoteNode(node: RemoteNode): Promise<void> {
-  const root=workspaceRoot(); if(!root||!node?.remotePath)return; const target=path.join(root,...node.relativePath.split("/"));
+async function downloadRemoteNode(nodeOrNodes: RemoteNode | RemoteNode[], selected?: RemoteNode[]): Promise<void> {
+  const nodes = (Array.isArray(nodeOrNodes) ? nodeOrNodes : selected?.length ? selected : [nodeOrNodes]).filter(node => node?.remotePath);
+  if (nodes.length > 1) { for (const node of nodes) await downloadRemoteNode(node); return; }
+  const node = nodes[0]; const root=workspaceRoot(); if(!root||!node)return; const target=path.join(root,...node.relativePath.split("/"));
   let conn:RemoteConnection|undefined;
   try {
     if(node.entryType==="file"){try{await fs.access(target);const choice=await vscode.window.showWarningMessage(`Overwrite local ${node.relativePath}?`,"Overwrite","Cancel");if(choice!=="Overwrite")return;}catch{}}
@@ -438,7 +440,7 @@ export function activate(context: vscode.ExtensionContext): void {
   refreshDeleteWatchers();
   context.subscriptions.push(vscode.workspace.onDidChangeWorkspaceFolders(() => refreshDeleteWatchers())); tree = new SyncForgeTreeProvider(store); serverManager = new ServerManager(context, store, () => { tree.refresh(); remoteActivityTree?.refresh(); remoteExplorerTree?.refresh(); }); workspaceOverrideManager = new WorkspaceOverrideManager(context, store, () => tree.refresh()); remoteActivityTree = new RemoteExplorerProvider(remoteConnection); remoteExplorerTree = new RemoteExplorerProvider(remoteConnection);
   status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 20); status.command = "syncforge.syncWorkspace"; status.text = "$(sync)"; status.tooltip = "Upload workspace"; status.show();
-  context.subscriptions.push(status, tree, remoteActivityTree, remoteExplorerTree, vscode.window.registerTreeDataProvider("syncforge.sidebar", tree), vscode.window.registerTreeDataProvider("syncforge.remoteTree", remoteActivityTree), vscode.window.registerTreeDataProvider("syncforge.remoteExplorer", remoteExplorerTree),
+  context.subscriptions.push(status, tree, remoteActivityTree, remoteExplorerTree, vscode.window.registerTreeDataProvider("syncforge.sidebar", tree), vscode.window.createTreeView("syncforge.remoteTree", { treeDataProvider: remoteActivityTree, canSelectMany: true }), vscode.window.createTreeView("syncforge.remoteExplorer", { treeDataProvider: remoteExplorerTree, canSelectMany: true }),
     vscode.commands.registerCommand("syncforge.refresh", () => {tree.refresh();remoteActivityTree?.refresh();remoteExplorerTree?.refresh();}),
     vscode.commands.registerCommand("syncforge.remoteRefresh", () => {remoteActivityTree?.refresh();remoteExplorerTree?.refresh();}),
     vscode.commands.registerCommand("syncforge.remoteDownload", downloadRemoteNode),
