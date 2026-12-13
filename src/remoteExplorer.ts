@@ -29,7 +29,8 @@ export class RemoteExplorerProvider implements vscode.TreeDataProvider<RemoteNod
     item.remotePath = joinRemote(parent, entry.name); item.relativePath = relativePath; item.entryType = directory ? "directory" : "file";
     item.contextValue = directory ? "syncforgeRemoteDirectory" : "syncforgeRemoteFile";
     item.description = directory ? "Folder" : entry.size >= 0 ? this.bytes(entry.size) : "";
-    item.tooltip = `${directory ? "Remote folder" : "Remote file"}\\n${item.remotePath}\\n${directory ? "Expand to browse contents" : "Click to download into the matching workspace path"}`;\n    item.iconPath = new vscode.ThemeIcon(directory ? "folder" : "file");
+    item.tooltip = `${directory ? "Remote folder" : "Remote file"}\n${item.remotePath}\n${directory ? "Expand to browse contents" : "Click to download into the matching workspace path"}`;
+    item.iconPath = new vscode.ThemeIcon(directory ? "folder" : "file");
     item.resourceUri = vscode.Uri.file("/__syncforge_remote__/" + relativePath);
     if (!directory) item.command = { command: "syncforge.remoteDownload", title: "Download", arguments: [item] };
     return item;
