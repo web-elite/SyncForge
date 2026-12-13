@@ -219,16 +219,6 @@ async function deleteRemoteNode(nodeOrNodes: RemoteNode | RemoteNode[], selected
   }
 }
 
-  if (!node?.remotePath) return;
-  const choice = await vscode.window.showWarningMessage(`Permanently delete remote ${node.entryType === "directory" ? "folder" : "file"} "${node.relativePath}"?`, { modal: true }, "Delete");
-  if (choice !== "Delete") return;
-  let conn: RemoteConnection | undefined;
-  try { conn = await remoteConnection(); if (!conn) return; await conn.transport.connect();
-    if (node.entryType === "directory") await conn.transport.removeDirectory(node.remotePath); else await conn.transport.removeFile(node.remotePath);
-    remoteActivityTree?.refresh(); remoteExplorerTree?.refresh(); void vscode.window.showInformationMessage("Deleted from remote server.");
-  } catch (error) { void vscode.window.showErrorMessage(`Delete failed: ${error instanceof Error ? error.message : String(error)}`); }
-  finally { if (conn) await conn.transport.close().catch(() => undefined); }
-}
 async function renameRemoteNode(node:RemoteNode):Promise<void>{
   if(!node?.remotePath)return;const oldName=node.remotePath.split("/").pop()||"";
   const name=await vscode.window.showInputBox({prompt:"New remote name (same directory)",value:oldName,validateInput:v=>!v.trim()||/[\\/]/.test(v)?"Enter a valid name without path separators.":undefined});
