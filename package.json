@@ -121,6 +121,11 @@
       {
         "command": "syncforge.openWorkspaceOverrides",
         "title": "Workspace Override"
+      },
+      {
+        "command": "syncforge.remoteNewFolder",
+        "title": "New Remote Folder",
+        "icon": "$(new-folder)"
       }
     ],
     "configuration": {
@@ -315,6 +320,16 @@
           "command": "syncforge.remoteDelete",
           "when": "view == syncforge.remoteTree && (viewItem == syncforgeRemoteFile || viewItem == syncforgeRemoteDirectory)",
           "group": "3_manage"
+        },
+        {
+          "command": "syncforge.remoteNewFolder",
+          "when": "view == syncforge.remoteExplorer && (viewItem == syncforgeRemoteFile || viewItem == syncforgeRemoteDirectory)",
+          "group": "inline@0"
+        },
+        {
+          "command": "syncforge.remoteNewFolder",
+          "when": "view == syncforge.remoteTree && (viewItem == syncforgeRemoteFile || viewItem == syncforgeRemoteDirectory)",
+          "group": "inline@0"
         }
       ],
       "explorer/context": [
@@ -359,6 +374,11 @@
           "command": "syncforge.openWorkspaceOverrides",
           "when": "view == syncforge.remoteTree || view == syncforge.remoteExplorer",
           "group": "navigation@2"
+        },
+        {
+          "command": "syncforge.remoteNewFolder",
+          "when": "view == syncforge.remoteExplorer || view == syncforge.remoteTree",
+          "group": "navigation@0"
         }
       ]
     }
