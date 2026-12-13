@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.3.6] - 2026-12-13
+- Fix missing Getting Started and Workspace icons in the SyncForge Activity Bar using supported VS Code Codicons.
+- Remove New Remote File and New Remote Folder from remote item hover actions; keep creation actions in the Remote Directory view toolbar and context menus.
+
+
 ## [0.3.5] - 2026-12-13
 - Add remote Move action for files and folders, with destination validation and overwrite protection.
 - Add remote file creation and folder creation actions to both Remote Directory views.
