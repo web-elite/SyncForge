@@ -112,7 +112,7 @@ async function createRemoteFolder(node?: RemoteNode): Promise<void> {
       const trimmed = value.trim();
       if (!trimmed) return "Folder name is required.";
       if (trimmed === "." || trimmed === ".." || /[\\/]/.test(trimmed)) return "Enter a folder name without path separators.";
-      if (/[<>:"|?*\\x00-\\x1f]/.test(trimmed)) return "Folder name contains unsupported characters.";
+      if (/[<>:"|?*\x00-\x1f]/.test(trimmed)) return "Folder name contains unsupported characters.";
       return undefined;
     }
   });
@@ -148,7 +148,7 @@ async function createRemoteFile(node?: RemoteNode): Promise<void> {
       const trimmed = value.trim();
       if (!trimmed) return "File name is required.";
       if (trimmed === "." || trimmed === ".." || /[\\/]/.test(trimmed)) return "Enter a file name without path separators.";
-      if (/[<>:"|?*\\x00-\\x1f]/.test(trimmed)) return "File name contains unsupported characters.";
+      if (/[<>:"|?*\x00-\x1f]/.test(trimmed)) return "File name contains unsupported characters.";
       return undefined;
     }
   });
@@ -185,7 +185,7 @@ async function createRemoteFile(node?: RemoteNode): Promise<void> {
 async function deleteRemoteNode(nodeOrNodes: RemoteNode | RemoteNode[], selected?: RemoteNode[]): Promise<void> {
   const requested = (Array.isArray(nodeOrNodes) ? nodeOrNodes : selected?.length ? selected : [nodeOrNodes]).filter(node => node?.remotePath);
   const unique = [...new Map(requested.map(node => [node.remotePath, node])).values()];
-  const nodes = unique.filter(node => !unique.some(parent => parent !== node && parent.entryType === "directory" && node.remotePath.startsWith(parent.remotePath.replace(/\\/$/, "") + "/")));
+  const nodes = unique.filter(node => !unique.some(parent => parent !== node && parent.entryType === "directory" && node.remotePath.startsWith(parent.remotePath.replace(/\/$/, "") + "/")));
   if (!nodes.length) return;
   const summary = nodes.length === 1
     ? `Permanently delete remote ${nodes[0].entryType === "directory" ? "folder" : "file"} "${nodes[0].relativePath}"?`
@@ -231,7 +231,7 @@ async function deleteRemoteNode(nodeOrNodes: RemoteNode | RemoteNode[], selected
 }
 async function renameRemoteNode(node:RemoteNode):Promise<void>{
   if(!node?.remotePath)return;const oldName=node.remotePath.split("/").pop()||"";
-  const name=await vscode.window.showInputBox({prompt:"New remote name (same directory)",value:oldName,validateInput:v=>!v.trim()||v.includes("/")||v.includes("\\\\")?"Enter a valid name without path separators.":undefined});
+  const name=await vscode.window.showInputBox({prompt:"New remote name (same directory)",value:oldName,validateInput:v=>!v.trim()||/[\\/]/.test(v)?"Enter a valid name without path separators.":undefined});
   if(!name||name===oldName)return;let conn:RemoteConnection|undefined;
   try{conn=await remoteConnection();if(!conn)return;await conn.transport.connect();const parent=node.remotePath.substring(0,node.remotePath.lastIndexOf("/"))||"/";const newPath=joinRemote(parent,name);await conn.transport.rename(node.remotePath,newPath);
     const root=workspaceRoot();if(root){const oldLocal=path.join(root,...node.relativePath.split("/")),newLocal=path.join(path.dirname(oldLocal),name);try{await fs.access(oldLocal);await fs.rename(oldLocal,newLocal);}catch{}}
