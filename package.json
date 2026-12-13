@@ -2,7 +2,7 @@
   "name": "syncforge-remote-webelite",
   "displayName": "SyncForge Remote File Transfer",
   "description": "A VS Code-native FTP, FTPS and SFTP profile manager with secure credentials and file transfers.",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "publisher": "alireza-yaghouti",
   "repository": {
     "type": "git",
@@ -97,6 +97,11 @@
         "command": "syncforge.remoteRename",
         "title": "Rename",
         "icon": "$(edit)"
+      },
+      {
+        "command": "syncforge.remoteMove",
+        "title": "Move",
+        "icon": "$(folder-move)"
       },
       {
         "command": "syncforge.remoteUploadLocal",
@@ -282,6 +287,11 @@
           "group": "3_manage"
         },
         {
+          "command": "syncforge.remoteMove",
+          "when": "view == syncforge.remoteExplorer && (viewItem == syncforgeRemoteFile || viewItem == syncforgeRemoteDirectory)",
+          "group": "3_manage"
+        },
+        {
           "command": "syncforge.remoteDelete",
           "when": "view == syncforge.remoteExplorer && (viewItem == syncforgeRemoteFile || viewItem == syncforgeRemoteDirectory)",
           "group": "3_manage"
@@ -318,6 +328,11 @@
         },
         {
           "command": "syncforge.remoteRename",
+          "when": "view == syncforge.remoteTree && (viewItem == syncforgeRemoteFile || viewItem == syncforgeRemoteDirectory)",
+          "group": "3_manage"
+        },
+        {
+          "command": "syncforge.remoteMove",
           "when": "view == syncforge.remoteTree && (viewItem == syncforgeRemoteFile || viewItem == syncforgeRemoteDirectory)",
           "group": "3_manage"
         },
