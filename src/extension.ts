@@ -448,6 +448,18 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("syncforge.remoteUploadLocal", uploadLocalNode),
     vscode.commands.registerCommand("syncforge.uploadSelection", uploadSelectedResources),
     vscode.commands.registerCommand("syncforge.openWorkspaceOverrides", () => workspaceOverrideManager.open()),
+    vscode.commands.registerCommand("syncforge.focusRemoteExplorer", async () => { await vscode.commands.executeCommand("workbench.view.explorer"); await vscode.commands.executeCommand("workbench.views.syncforge.remoteExplorer.focus"); }),
+    vscode.commands.registerCommand("syncforge.gettingStarted", async () => {
+      const steps = [
+        { label: "① Create / manage a server profile", description: "Reusable connection details · credentials are stored securely", command: "syncforge.openServers" },
+        { label: "② Assign a server to this workspace", description: "Choose the remote environment used by this project", command: "syncforge.selectServer" },
+        { label: "③ Configure this workspace", description: "Set its remote root and override server defaults", command: "syncforge.openWorkspaceOverrides" },
+        { label: "④ Browse remote files", description: "Open the Remote Directory tree in Explorer", command: "syncforge.focusRemoteExplorer" },
+        { label: "⑤ Upload the current file", description: "Send the active editor file to its matching remote path", command: "syncforge.uploadCurrentFile" }
+      ];
+      const pick = await vscode.window.showQuickPick(steps, { title: "SyncForge · Getting Started", placeHolder: "Choose a setup step. Complete them in order for the clearest first-time setup." });
+      if (pick) await vscode.commands.executeCommand(pick.command);
+    }),
     vscode.commands.registerCommand("syncforge.remoteSync", syncWorkspaceBidirectional),
     vscode.commands.registerCommand("syncforge.assignServer", async (id: string) => { const p = await store.get(id); if (!p) return; await cfg().update("serverId", id, vscode.ConfigurationTarget.Workspace); void vscode.window.showInformationMessage(`SyncForge server set to ${p.name}.`); tree.refresh(); }),
     vscode.commands.registerCommand("syncforge.openServers", manageServers),
