@@ -25,6 +25,15 @@
   "contributes": {
     "commands": [
       {
+        "command": "syncforge.gettingStarted",
+        "title": "SyncForge: Getting Started",
+        "icon": "$(book-open)"
+      },
+      {
+        "command": "syncforge.focusRemoteExplorer",
+        "title": "SyncForge: Focus Remote Directory"
+      },
+      {
         "command": "syncforge.openServers",
         "title": "Manage Servers",
         "icon": "resources/manage-servers.svg"
@@ -190,12 +199,18 @@
           "id": "syncforge.sidebar",
           "name": "SyncForge",
           "description": "Manage server profiles and remote transfers",
-          "icon": "resources/icon.svg"
+          "icon": "resources/icon.svg",
+          "welcomeContent": [
+            {
+              "contents": "**Welcome to SyncForge**\\n\\n1. Create a connection profile.\\n2. Assign it to this workspace.\\n3. Set this project's remote directory.\\n4. Browse Remote Directory and transfer files.\\n\\n[Open Getting Started](command:syncforge.gettingStarted) · [Manage Profiles](command:syncforge.openServers)",
+              "when": "true"
+            }
+          ]
         },
         {
           "id": "syncforge.remoteTree",
-          "name": "Remote Workspace",
-          "description": "Browse the assigned server directory and transfer files",
+          "name": "Remote Directory",
+          "description": "Remote file tree · folders first, click files to download",
           "icon": "resources/icon.svg"
         }
       ],
@@ -203,7 +218,14 @@
         {
           "id": "syncforge.remoteExplorer",
           "name": "Remote Directory",
-          "icon": "resources/icon.svg"
+          "icon": "resources/icon.svg",
+          "description": "Remote files for this workspace. Use the view toolbar to assign a server and refresh.",
+          "welcomeContent": [
+            {
+              "contents": "Assign a server to this workspace to browse its remote files. [Assign Server](command:syncforge.selectServer) · [Workspace Settings](command:syncforge.openWorkspaceOverrides)",
+              "when": "true"
+            }
+          ]
         }
       ]
     },
@@ -327,6 +349,16 @@
           "command": "syncforge.remoteRefresh",
           "when": "view == syncforge.remoteExplorer || view == syncforge.remoteTree",
           "group": "navigation"
+        },
+        {
+          "command": "syncforge.selectServer",
+          "when": "view == syncforge.remoteTree || view == syncforge.remoteExplorer",
+          "group": "navigation@1"
+        },
+        {
+          "command": "syncforge.openWorkspaceOverrides",
+          "when": "view == syncforge.remoteTree || view == syncforge.remoteExplorer",
+          "group": "navigation@2"
         }
       ]
     }
