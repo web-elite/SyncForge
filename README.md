@@ -20,14 +20,16 @@ SyncForge Remote is a lightweight VS Code extension to manage remote connection 
 - Profile metadata can participate in VS Code Settings Sync.
 - Passwords protected with VS Code SecretStorage.
 - Dedicated Activity Bar workspace panel plus a native VS Code Explorer view for browsing the assigned remote directory.
-- Remote directory listing with expandable folders, file/folder download, remote rename, and local Explorer context upload.
+- Remote directory listing with expandable folders, file/folder download, remote create/rename/move/delete actions, and local Explorer context upload.
+- Multi-select remote downloads, uploads and deletion; deleting a selected folder suppresses redundant child deletions.
+- Create empty remote files and folders directly from either Remote Directory view.
 - Bidirectional workspace sync: newer timestamp wins; unresolved timestamp/size conflicts are presented for user choice.
 - Status Bar transfer feedback for uploads and downloads.
 - Workspace server assignment, server-level remote root and a dedicated Workspace Override editor backed by workspace settings.
 - Per-server defaults for Upload After Save and Sync Remove, with per-workspace overrides and inheritance. Workspace overrides are stored in workspace settings and can be shared with the project.
 - Upload the active file, multiple selected files/folders from Explorer, or scan/upload a workspace.
 - Download individual remote files or recursive remote folders into their workspace-relative paths.
-- Rename remote files and folders (and rename the matching local item when it exists).
+- Rename remote files and folders (and rename the matching local item when it exists), or move remote items into an existing remote directory.
 - Optional Upload After Save, configured per server or overridden per workspace.
 - Optional Sync Remove: deleting a local file removes the matching remote file when enabled.
 - Exclude globs and sensible dependency/VCS defaults.
@@ -69,7 +71,7 @@ Command Palette:
 
 ### Scope
 
-Remote Explorer lists remote files and directories in both the VS Code Explorer and SyncForge Activity Bar panel. Bidirectional Sync compares modification times (with a small tolerance) and sizes; when timestamps are unavailable or ambiguous, it asks whether to upload, download, or skip. It does not propagate deletions or provide transactional rollback. Sync Remove remains a one-way local-file deletion feature.
+Remote Explorer lists remote files and directories in both the VS Code Explorer and SyncForge Activity Bar panel. Remote operations include creating files/folders, renaming, moving and deleting items. Multi-selection is supported for transfer and deletion. Bidirectional Sync compares modification times (with a small tolerance) and sizes; when timestamps are unavailable or ambiguous, it asks whether to upload, download, or skip. It does not propagate deletions or provide transactional rollback. Sync Remove remains a one-way local-file deletion feature.
 
 ### Development
 
@@ -147,7 +149,7 @@ Press F5 to launch Extension Development Host.
 
 ### محدوده نسخه فعلی
 
-در حال حاضر آپلود فایل/Workspace و دانلود تکی فایل پشتیبانی می‌شود. Remote directory browsing، Sync دوطرفه و تشخیص/حل Conflict، آپلود Atomic و Rollback هنوز پیاده‌سازی نشده‌اند. Sync Remove فقط حذف فایل را از Local به Remote منتقل می‌کند و حذف پوشه‌های Remote را انجام نمی‌دهد.
+Remote Directory در هر دو بخش Explorer و Activity Bar در دسترس است و امکان ساخت فایل/پوشه، Rename، انتقال به پوشه ریموت دیگر و حذف فایل/پوشه را دارد. انتخاب چندتایی برای آپلود، دانلود و حذف پشتیبانی می‌شود. Sync دوطرفه با مقایسه زمان و اندازه فایل‌ها کار می‌کند و در تعارض‌های مبهم از کاربر تصمیم می‌گیرد؛ این قابلیت حذف‌ها را همگام نمی‌کند و Rollback تراکنشی ندارد. Sync Remove نیز فقط حذف فایل محلی را به فایل متناظر ریموت منتقل می‌کند.
 
 ### توسعه
 
