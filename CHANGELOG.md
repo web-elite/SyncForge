@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.5] - 2026-12-13
+- Add remote Move action for files and folders, with destination validation and overwrite protection.
+- Add remote file creation and folder creation actions to both Remote Directory views.
+- Support multi-select remote deletion and avoid deleting descendants twice when a parent folder is selected.
+- Show parent remote paths in Remote Explorer item descriptions.
+- Refresh the README feature and scope documentation to match the implemented functionality.
+
+
 ## [0.3.4] - 2026-12-10
 - Add a dedicated Workspace Override editor backed by workspace settings.
 - Add multi-selection upload from the VS Code Explorer context menu.
