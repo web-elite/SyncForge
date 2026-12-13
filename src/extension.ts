@@ -228,6 +228,44 @@ async function renameRemoteNode(node:RemoteNode):Promise<void>{
     remoteActivityTree?.refresh();remoteExplorerTree?.refresh();void vscode.window.showInformationMessage("Remote rename completed.");
   }catch(e){void vscode.window.showErrorMessage(`Rename failed: ${e instanceof Error?e.message:String(e)}`);}finally{if(conn)await conn.transport.close().catch(()=>undefined);}
 }
+async function moveRemoteNode(node: RemoteNode): Promise<void> {
+  if (!node?.remotePath) return;
+  let conn: RemoteConnection | undefined;
+  try {
+    conn = await remoteConnection();
+    if (!conn) { void vscode.window.showWarningMessage("Assign a server to this workspace first."); return; }
+    const destinationInput = await vscode.window.showInputBox({
+      title: "Move Remote Item",
+      prompt: "Destination directory on the same remote server",
+      value: conn.remoteRoot,
+      placeHolder: "/var/www/site/uploads",
+      ignoreFocusOut: true,
+      validateInput: value => value.trim() ? undefined : "Destination directory is required."
+    });
+    if (destinationInput === undefined) return;
+    await conn.transport.connect();
+    const destination = destinationInput.trim().replace(/\\/g, "/").replace(/\\/$/, "") || "/";
+    await conn.transport.testDirectory(destination);
+    const sourceParent = node.remotePath.substring(0, node.remotePath.lastIndexOf("/")) || "/";
+    const name = node.remotePath.split("/").pop() || "";
+    const target = joinRemote(destination, name);
+    if (target === node.remotePath) return;
+    if (node.entryType === "directory" && target.startsWith(node.remotePath.replace(/\\/$/, "") + "/")) {
+      throw new Error("A directory cannot be moved into itself or one of its descendants.");
+    }
+    const exists = (await conn.transport.listDirectory(destination)).some(entry => entry.name === name);
+    if (exists) throw new Error(`The destination already contains "${name}".`);
+    await conn.transport.rename(node.remotePath, target);
+    remoteActivityTree?.refresh();
+    remoteExplorerTree?.refresh();
+    void vscode.window.showInformationMessage(`Moved remote item to ${target}`);
+  } catch (error) {
+    void vscode.window.showErrorMessage(`Move failed: ${error instanceof Error ? error.message : String(error)}`);
+  } finally {
+    if (conn) await conn.transport.close().catch(() => undefined);
+  }
+}
+
 async function syncWorkspaceBidirectional():Promise<void>{
   const root=workspaceRoot();if(!root)return;let conn:RemoteConnection|undefined;
   try{
@@ -554,7 +592,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("syncforge.remoteNewFolder", createRemoteFolder),
     vscode.commands.registerCommand("syncforge.remoteNewFile", createRemoteFile),
     vscode.commands.registerCommand("syncforge.remoteDownload", downloadRemoteNode),
-    vscode.commands.registerCommand("syncforge.remoteRename", renameRemoteNode),
+    vscode.commands.registerCommand("syncforge.remoteRename", renameRemoteNode),\n    vscode.commands.registerCommand("syncforge.remoteMove", moveRemoteNode),
     vscode.commands.registerCommand("syncforge.remoteUpload", uploadRemoteNode),
     vscode.commands.registerCommand("syncforge.remoteDelete", deleteRemoteNode),
     vscode.commands.registerCommand("syncforge.remoteUploadLocal", uploadLocalNode),
