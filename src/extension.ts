@@ -244,13 +244,12 @@ async function moveRemoteNode(node: RemoteNode): Promise<void> {
     });
     if (destinationInput === undefined) return;
     await conn.transport.connect();
-    const destination = destinationInput.trim().replace(/\\/g, "/").replace(/\\/$/, "") || "/";
+    const destination = destinationInput.trim().replace(/\\/g, "/").replace(/\/+$/, "") || "/";
     await conn.transport.testDirectory(destination);
-    const sourceParent = node.remotePath.substring(0, node.remotePath.lastIndexOf("/")) || "/";
     const name = node.remotePath.split("/").pop() || "";
     const target = joinRemote(destination, name);
     if (target === node.remotePath) return;
-    if (node.entryType === "directory" && target.startsWith(node.remotePath.replace(/\\/$/, "") + "/")) {
+    if (node.entryType === "directory" && target.startsWith(node.remotePath.replace(/\/+$/, "") + "/")) {
       throw new Error("A directory cannot be moved into itself or one of its descendants.");
     }
     const exists = (await conn.transport.listDirectory(destination)).some(entry => entry.name === name);
