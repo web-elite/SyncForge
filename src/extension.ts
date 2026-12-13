@@ -94,8 +94,10 @@ async function uploadLocalNode(uri?:vscode.Uri):Promise<void>{
     await runUpload(mapped,target,root);
   }catch(e){void vscode.window.showErrorMessage(`Upload failed: ${e instanceof Error?e.message:String(e)}`);}
 }
-async function uploadRemoteNode(node: RemoteNode): Promise<void> {
-  const root = workspaceRoot(); if (!root || !node?.relativePath) return;
+async function uploadRemoteNode(nodeOrNodes: RemoteNode | RemoteNode[], selected?: RemoteNode[]): Promise<void> {
+  const nodes = (Array.isArray(nodeOrNodes) ? nodeOrNodes : selected?.length ? selected : [nodeOrNodes]).filter(node => node?.relativePath);
+  if (nodes.length > 1) { for (const node of nodes) await uploadRemoteNode(node); return; }
+  const node = nodes[0]; const root = workspaceRoot(); if (!root || !node) return;
   const localPath = path.join(root, ...node.relativePath.split("/"));
   try { await fs.access(localPath); await uploadLocalNode(vscode.Uri.file(localPath)); remoteActivityTree?.refresh(); remoteExplorerTree?.refresh(); }
   catch { void vscode.window.showWarningMessage(`No matching local item exists: ${node.relativePath}`); }
