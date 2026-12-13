@@ -14,12 +14,12 @@ export class RemoteExplorerProvider implements vscode.TreeDataProvider<RemoteNod
     let connection: RemoteConnection | undefined;
     try {
       connection = await this.connect();
-      if (!connection) return [this.message("Assign a server to this workspace", "info")];
+      if (!connection) return [this.message("No server assigned · Select “Assign Workspace Server” from the SyncForge view title.", "info")];
       const directory = element?.remotePath ?? connection.remoteRoot;
       await connection.transport.connect();
       const entries = await connection.transport.listDirectory(directory);
-      return entries.filter(e => e.type !== "other").sort((a,b) => a.type === b.type ? a.name.localeCompare(b.name) : a.type === "directory" ? -1 : 1).map(e => this.node(e, directory, element?.relativePath ?? ""));
-    } catch (error) { return [this.message(error instanceof Error ? error.message : String(error), "error")]; }
+      return entries.filter(e => e.type !== "other").sort((a,b) => a.type === b.type ? a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }) : a.type === "directory" ? -1 : 1).map(e => this.node(e, directory, element?.relativePath ?? ""));
+    } catch (error) { return [this.message(`Remote listing failed · ${error instanceof Error ? error.message : String(error)}`, "warning")]; }
     finally { if (connection) await connection.transport.close().catch(()=>undefined); }
   }
   private node(entry: RemoteEntry, parent: string, parentRelative: string): RemoteNode {
@@ -29,7 +29,7 @@ export class RemoteExplorerProvider implements vscode.TreeDataProvider<RemoteNod
     item.remotePath = joinRemote(parent, entry.name); item.relativePath = relativePath; item.entryType = directory ? "directory" : "file";
     item.contextValue = directory ? "syncforgeRemoteDirectory" : "syncforgeRemoteFile";
     item.description = directory ? "Folder" : entry.size >= 0 ? this.bytes(entry.size) : "";
-    item.tooltip = item.remotePath;
+    item.tooltip = `${directory ? "Remote folder" : "Remote file"}\\n${item.remotePath}\\n${directory ? "Expand to browse contents" : "Click to download into the matching workspace path"}`;\n    item.iconPath = new vscode.ThemeIcon(directory ? "folder" : "file");
     item.resourceUri = vscode.Uri.file("/__syncforge_remote__/" + relativePath);
     if (!directory) item.command = { command: "syncforge.remoteDownload", title: "Download", arguments: [item] };
     return item;
