@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import * as path from "node:path";
 import * as fs from "node:fs/promises";
+import * as os from "node:os";
 import { ServerStore } from "./serverStore";
 import { ServerProfile, TransferItem } from "./types";
 import { scanWorkspace } from "./scanner";
@@ -138,7 +139,86 @@ async function createRemoteFolder(node?: RemoteNode): Promise<void> {
   }
 }
 
-async function deleteRemoteNode(node: RemoteNode): Promise<void> {
+async function createRemoteFile(node?: RemoteNode): Promise<void> {
+  const name = await vscode.window.showInputBox({
+    title: "Create Remote File",
+    prompt: "File name (an empty file will be created on the remote server)",
+    placeHolder: "index.php",
+    validateInput: value => {
+      const trimmed = value.trim();
+      if (!trimmed) return "File name is required.";
+      if (trimmed === "." || trimmed === ".." || /[\\/]/.test(trimmed)) return "Enter a file name without path separators.";
+      if (/[<>:"|?*\\x00-\\x1f]/.test(trimmed)) return "File name contains unsupported characters.";
+      return undefined;
+    }
+  });
+  if (!name?.trim()) return;
+  let conn: RemoteConnection | undefined;
+  let tempDirectory: string | undefined;
+  try {
+    conn = await remoteConnection();
+    if (!conn) { void vscode.window.showWarningMessage("Assign a server to this workspace first."); return; }
+    await conn.transport.connect();
+    const parent = node?.entryType === "directory"
+      ? node.remotePath
+      : node?.remotePath
+        ? node.remotePath.substring(0, node.remotePath.lastIndexOf("/")) || "/"
+        : conn.remoteRoot;
+    const target = joinRemote(parent, name.trim());
+    const existing = (await conn.transport.listDirectory(parent)).some(entry => entry.name === name.trim());
+    if (existing) { void vscode.window.showWarningMessage(`A remote item named "${name.trim()}" already exists.`); return; }
+    tempDirectory = await fs.mkdtemp(path.join(os.tmpdir(), "syncforge-"));
+    const localPath = path.join(tempDirectory, name.trim());
+    await fs.writeFile(localPath, "");
+    await conn.transport.upload({ localPath, relativePath: name.trim(), size: 0 }, target);
+    remoteActivityTree?.refresh();
+    remoteExplorerTree?.refresh();
+    void vscode.window.showInformationMessage(`Created remote file: ${target}`);
+  } catch (error) {
+    void vscode.window.showErrorMessage(`Create file failed: ${error instanceof Error ? error.message : String(error)}`);
+  } finally {
+    if (conn) await conn.transport.close().catch(() => undefined);
+    if (tempDirectory) await fs.rm(tempDirectory, { recursive: true, force: true }).catch(() => undefined);
+  }
+}
+
+async function deleteRemoteNode(nodeOrNodes: RemoteNode | RemoteNode[], selected?: RemoteNode[]): Promise<void> {
+  const requested = (Array.isArray(nodeOrNodes) ? nodeOrNodes : selected?.length ? selected : [nodeOrNodes]).filter(node => node?.remotePath);
+  const unique = [...new Map(requested.map(node => [node.remotePath, node])).values()];
+  const nodes = unique.filter(node => !unique.some(parent => parent !== node && parent.entryType === "directory" && node.remotePath.startsWith(parent.remotePath.replace(/\\/$/, "") + "/")));
+  if (!nodes.length) return;
+  const summary = nodes.length === 1
+    ? `Permanently delete remote ${nodes[0].entryType === "directory" ? "folder" : "file"} "${nodes[0].relativePath}"?`
+    : `Permanently delete ${nodes.length} selected remote items? This cannot be undone.`;
+  const choice = await vscode.window.showWarningMessage(summary, { modal: true }, "Delete");
+  if (choice !== "Delete") return;
+  let conn: RemoteConnection | undefined;
+  const failed: string[] = [];
+  let deleted = 0;
+  try {
+    conn = await remoteConnection();
+    if (!conn) { void vscode.window.showWarningMessage("Assign a server to this workspace first."); return; }
+    await conn.transport.connect();
+    for (const node of nodes) {
+      try {
+        if (node.entryType === "directory") await conn.transport.removeDirectory(node.remotePath);
+        else await conn.transport.removeFile(node.remotePath);
+        deleted++;
+      } catch (error) {
+        failed.push(`${node.relativePath}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    remoteActivityTree?.refresh();
+    remoteExplorerTree?.refresh();
+    if (failed.length) void vscode.window.showWarningMessage(`Deleted ${deleted} item(s); ${failed.length} failed: ${failed.slice(0, 3).join(" · ")}`);
+    else void vscode.window.showInformationMessage(`Deleted ${deleted} remote item(s).`);
+  } catch (error) {
+    void vscode.window.showErrorMessage(`Delete failed: ${error instanceof Error ? error.message : String(error)}`);
+  } finally {
+    if (conn) await conn.transport.close().catch(() => undefined);
+  }
+}
+
   if (!node?.remotePath) return;
   const choice = await vscode.window.showWarningMessage(`Permanently delete remote ${node.entryType === "directory" ? "folder" : "file"} "${node.relativePath}"?`, { modal: true }, "Delete");
   if (choice !== "Delete") return;
@@ -482,6 +562,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("syncforge.refresh", () => {tree.refresh();remoteActivityTree?.refresh();remoteExplorerTree?.refresh();}),
     vscode.commands.registerCommand("syncforge.remoteRefresh", () => {remoteActivityTree?.refresh();remoteExplorerTree?.refresh();}),
     vscode.commands.registerCommand("syncforge.remoteNewFolder", createRemoteFolder),
+    vscode.commands.registerCommand("syncforge.remoteNewFile", createRemoteFile),
     vscode.commands.registerCommand("syncforge.remoteDownload", downloadRemoteNode),
     vscode.commands.registerCommand("syncforge.remoteRename", renameRemoteNode),
     vscode.commands.registerCommand("syncforge.remoteUpload", uploadRemoteNode),
