@@ -32,8 +32,8 @@ export class SyncForgeTreeProvider implements vscode.TreeDataProvider<SyncForgeN
   async getChildren(element?: SyncForgeNode): Promise<SyncForgeNode[]> {
     if (!element) {
       return [
-        new SyncForgeNode("Getting Started", "action", vscode.TreeItemCollapsibleState.None, "syncforge.gettingStarted", undefined, "Setup guide · 5 steps", "book-open"),
-        new SyncForgeNode("Workspace", "group", vscode.TreeItemCollapsibleState.Expanded, undefined, undefined, "Connection and project-specific settings", "folder-cog"),
+        new SyncForgeNode("Getting Started", "action", vscode.TreeItemCollapsibleState.None, "syncforge.gettingStarted", undefined, "Setup guide · 5 steps", "book"),
+        new SyncForgeNode("Workspace", "group", vscode.TreeItemCollapsibleState.Expanded, undefined, undefined, "Connection and project-specific settings", "folder"),
         new SyncForgeNode("Remote Files", "group", vscode.TreeItemCollapsibleState.Expanded, undefined, undefined, "Browse and transfer remote files", "files"),
         (() => { const node = new SyncForgeNode("Server Profiles", "group", vscode.TreeItemCollapsibleState.Collapsed, undefined, undefined, "Saved connections · reusable across projects", "server"); node.contextValue = "serverGroup"; return node; })()
       ];
