@@ -32,29 +32,32 @@ export class SyncForgeTreeProvider implements vscode.TreeDataProvider<SyncForgeN
   async getChildren(element?: SyncForgeNode): Promise<SyncForgeNode[]> {
     if (!element) {
       return [
-        new SyncForgeNode("Quick Actions", "group", vscode.TreeItemCollapsibleState.Expanded, undefined, undefined, undefined, "zap"),
-        (() => { const node = new SyncForgeNode("Servers", "group", vscode.TreeItemCollapsibleState.Expanded, undefined, undefined, undefined, "server"); node.contextValue = "serverGroup"; return node; })(),
-        new SyncForgeNode("Workspace Override", "action", vscode.TreeItemCollapsibleState.None, "syncforge.openWorkspaceOverrides", undefined, "Edit this workspace's transfer settings", "sliders")
+        new SyncForgeNode("Getting Started", "action", vscode.TreeItemCollapsibleState.None, "syncforge.gettingStarted", undefined, "Setup guide · 5 steps", "book-open"),
+        new SyncForgeNode("Workspace", "group", vscode.TreeItemCollapsibleState.Expanded, undefined, undefined, "Connection and project-specific settings", "folder-cog"),
+        new SyncForgeNode("Remote Files", "group", vscode.TreeItemCollapsibleState.Expanded, undefined, undefined, "Browse and transfer remote files", "files"),
+        (() => { const node = new SyncForgeNode("Server Profiles", "group", vscode.TreeItemCollapsibleState.Collapsed, undefined, undefined, "Saved connections · reusable across projects", "server"); node.contextValue = "serverGroup"; return node; })()
       ];
     }
-
-    if (element.label === "Quick Actions") {
+    if (element.label === "Workspace") {
       return [
-        new SyncForgeNode("Upload Current File", "action", vscode.TreeItemCollapsibleState.None, "syncforge.uploadCurrentFile", undefined, undefined, "cloud-upload"),
-        new SyncForgeNode("Upload Workspace", "action", vscode.TreeItemCollapsibleState.None, "syncforge.syncWorkspace", undefined, undefined, "cloud-upload"),
-        new SyncForgeNode("Download Remote File", "action", vscode.TreeItemCollapsibleState.None, "syncforge.downloadRemoteFile", undefined, undefined, "cloud-download"),
-        new SyncForgeNode("Select Workspace Server", "action", vscode.TreeItemCollapsibleState.None, "syncforge.selectServer", undefined, undefined, "plug"),
-        new SyncForgeNode("Manage Servers", "action", vscode.TreeItemCollapsibleState.None, "syncforge.openServers", undefined, undefined, "settings-gear")
+        new SyncForgeNode("Assign Server", "action", vscode.TreeViewItemCollapsibleState.None as any, "syncforge.selectServer", undefined, "Choose which saved connection this project uses", "plug"),
+        new SyncForgeNode("Workspace Settings", "action", vscode.TreeItemCollapsibleState.None, "syncforge.openWorkspaceOverrides", undefined, "Remote path and behavior overrides for this project", "sliders"),
+        new SyncForgeNode("Upload Workspace", "action", vscode.TreeItemCollapsibleState.None, "syncforge.syncWorkspace", undefined, "Upload eligible project files", "cloud-upload")
       ];
     }
-
-    if (element.label === "Servers") {
+    if (element.label === "Remote Files") {
+      return [
+        new SyncForgeNode("Open Remote Directory", "action", vscode.TreeItemCollapsibleState.None, "syncforge.focusRemoteExplorer", undefined, "Browse folders and files in the Explorer view", "folder-open"),
+        new SyncForgeNode("Refresh Remote Listing", "action", vscode.TreeItemCollapsibleState.None, "syncforge.remoteRefresh", undefined, "Reload remote contents", "refresh"),
+        new SyncForgeNode("Upload Current File", "action", vscode.TreeItemCollapsibleState.None, "syncforge.uploadCurrentFile", undefined, "Upload the active editor file", "cloud-upload")
+      ];
+    }
+    if (element.label === "Server Profiles") {
       const servers = await this.store.list(false);
       return servers.length
-        ? servers.map(s => new SyncForgeNode(s.name, "server", vscode.TreeItemCollapsibleState.None, "syncforge.assignServer", s.id, `${s.protocol.toUpperCase()} · ${s.host}:${s.port}`, "server"))
-        : [new SyncForgeNode("No servers configured", "action", vscode.TreeItemCollapsibleState.None, undefined, undefined, undefined, "info")];
+        ? [...servers.map(s => new SyncForgeNode(s.name, "server", vscode.TreeItemCollapsibleState.None, "syncforge.assignServer", s.id, `${s.protocol.toUpperCase()} · ${s.host}:${s.port}`, "server")), new SyncForgeNode("Manage Profiles…", "action", vscode.TreeItemCollapsibleState.None, "syncforge.openServers", undefined, "Add, edit, test or archive connections", "settings-gear")]
+        : [new SyncForgeNode("No profiles yet · Add your first server", "action", vscode.TreeItemCollapsibleState.None, "syncforge.openServers", undefined, "Create a reusable connection profile", "plus-circle")];
     }
-
     return [];
   }
 
