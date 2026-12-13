@@ -6,6 +6,7 @@
 - Support multi-select remote deletion and avoid deleting descendants twice when a parent folder is selected.
 - Show parent remote paths in Remote Explorer item descriptions.
 - Refresh the README feature and scope documentation to match the implemented functionality.
+- Upgrade `basic-ftp` and `minimatch` to patched releases addressing reported dependency advisories.
 
 
 ## [0.3.4] - 2026-12-10
