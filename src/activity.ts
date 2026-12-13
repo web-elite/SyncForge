@@ -40,7 +40,7 @@ export class SyncForgeTreeProvider implements vscode.TreeDataProvider<SyncForgeN
     }
     if (element.label === "Workspace") {
       return [
-        new SyncForgeNode("Assign Server", "action", vscode.TreeViewItemCollapsibleState.None as any, "syncforge.selectServer", undefined, "Choose which saved connection this project uses", "plug"),
+        new SyncForgeNode("Assign Server", "action", vscode.TreeItemCollapsibleState.None, "syncforge.selectServer", undefined, "Choose which saved connection this project uses", "plug"),
         new SyncForgeNode("Workspace Settings", "action", vscode.TreeItemCollapsibleState.None, "syncforge.openWorkspaceOverrides", undefined, "Remote path and behavior overrides for this project", "sliders"),
         new SyncForgeNode("Upload Workspace", "action", vscode.TreeItemCollapsibleState.None, "syncforge.syncWorkspace", undefined, "Upload eligible project files", "cloud-upload")
       ];
